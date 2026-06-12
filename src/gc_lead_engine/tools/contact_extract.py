@@ -247,9 +247,12 @@ def _parse_html_tree(html: str, source_url: str) -> _HtmlNode:
 
 
 def _walk(node: _HtmlNode) -> list[_HtmlNode]:
-    nodes = [node]
-    for child in node.children:
-        nodes.extend(_walk(child))
+    nodes: list[_HtmlNode] = []
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        nodes.append(current)
+        stack.extend(reversed(current.children))
     return nodes
 
 
@@ -258,9 +261,12 @@ def _direct_text(node: _HtmlNode) -> str:
 
 
 def _node_text(node: _HtmlNode) -> str:
-    parts = [*node.text_parts]
-    for child in node.children:
-        parts.append(_node_text(child))
+    parts: list[str] = []
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        parts.extend(current.text_parts)
+        stack.extend(reversed(current.children))
     return clean_contact_text(" ".join(parts))
 
 
@@ -270,10 +276,9 @@ def _html_text(node: _HtmlNode | None) -> str:
 
 def _node_links(node: _HtmlNode, source_url: str) -> list[tuple[str, str]]:
     links: list[tuple[str, str]] = []
-    if node.tag == "a" and node.attrs.get("href"):
-        links.append((normalize_url(node.attrs["href"], base_url=source_url), _node_text(node)))
-    for child in node.children:
-        links.extend(_node_links(child, source_url))
+    for current in _walk(node):
+        if current.tag == "a" and current.attrs.get("href"):
+            links.append((normalize_url(current.attrs["href"], base_url=source_url), _node_text(current)))
     return [(href, text) for href, text in links if href]
 
 

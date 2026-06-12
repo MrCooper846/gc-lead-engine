@@ -88,6 +88,28 @@ def test_extract_contacts_from_encoded_html_and_javascript_strings() -> None:
     assert by_email["erasmus@example.ac.uk"].evidence[0].extraction_method == "decoded_html_regex"
 
 
+def test_extract_contacts_handles_deeply_nested_html_without_recursion_error() -> None:
+    nested = "International Office <a href='mailto:global@example.ac.uk'>global@example.ac.uk</a>"
+    for _ in range(1200):
+        nested = f"<div>{nested}</div>"
+    page = FetchedPage(
+        institution_id="inst-1",
+        url="https://example.ac.uk/international",
+        final_url="https://example.ac.uk/international",
+        success=True,
+        html=nested,
+        text="International Office global@example.ac.uk",
+    )
+
+    contacts = extract_contacts_from_page(
+        Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk"),
+        page,
+        AgentPolicy(),
+    )
+
+    assert {contact.email for contact in contacts} == {"global@example.ac.uk"}
+
+
 def test_extracts_name_and_role_from_staff_card_heading() -> None:
     page = FetchedPage(
         institution_id="inst-1",

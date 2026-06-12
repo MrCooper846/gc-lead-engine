@@ -75,6 +75,7 @@ NEGATIVE_TERMS = (
 )
 HARD_NEGATIVE_LOCALPART_TERMS = (
     "accommodation",
+    "alumni",
     "careers",
     "conference",
     "events",
@@ -319,6 +320,8 @@ def _hard_reject_reason(
         return "auth_shell_page"
     if _is_certified_email_address(contact.email) and not _has_relevant_mailbox(localpart):
         return "certified_generic_mailbox"
+    if _is_document_source(contact) and not _email_domain_matches_any_source(contact.email, contact):
+        return "external_document_contact"
     if any(term in localpart for term in HARD_NEGATIVE_LOCALPART_TERMS):
         return "irrelevant_mailbox"
     scoped_text = f"{role_scope} {evidence_scope}"
@@ -441,6 +444,11 @@ def _is_document_source(contact: Contact) -> bool:
 def _is_certified_email_address(email: str) -> bool:
     domain = email.split("@", 1)[1].lower()
     return domain.startswith("pec.") or ".pec." in domain or domain.endswith(".pec.it")
+
+
+def _email_domain_matches_any_source(email: str, contact: Contact) -> bool:
+    urls = [*contact.source_urls, *(item.source_url for item in contact.evidence)]
+    return any(_email_domain_matches_homepage(email, url) for url in urls)
 
 
 def _is_auth_shell_source(contact: Contact) -> bool:

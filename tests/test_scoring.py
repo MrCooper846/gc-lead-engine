@@ -145,6 +145,44 @@ def test_score_contact_rejects_unscoped_external_erasmus_mailbox() -> None:
     assert "unscoped_external_contact" in (scored.score_reason or "")
 
 
+def test_score_contact_rejects_alumni_mailbox_from_generic_contact_page() -> None:
+    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    contact = Contact(
+        institution_id="inst-1",
+        email="alumni@example.ac.uk",
+        role="International students Accommodation Alumni and donors",
+        confidence=0.72,
+    )
+
+    scored = score_contact(institution, contact, AgentPolicy(min_contact_confidence=0.65))
+
+    assert scored.status == ContactStatus.REJECTED
+    assert scored.score_reason == "irrelevant_mailbox"
+
+
+def test_score_contact_rejects_external_document_credit_contact() -> None:
+    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    contact = Contact(
+        institution_id="inst-1",
+        email="sales@stockphotos.example",
+        confidence=0.72,
+        evidence=[
+            ContactEvidence(
+                source_url="https://example.ac.uk/documents/international/global-engagement.pdf",
+                evidence_type=EvidenceType.DIRECT_EMAIL,
+                extraction_method="visible_regex",
+                snippet="Stock photo credit Stock Photos Ltd sales@stockphotos.example",
+                confidence=0.72,
+            )
+        ],
+    )
+
+    scored = score_contact(institution, contact, AgentPolicy(min_contact_confidence=0.65))
+
+    assert scored.status == ContactStatus.REJECTED
+    assert scored.score_reason == "external_document_contact"
+
+
 def test_score_contact_rejects_placeholder_email_from_auth_shell() -> None:
     institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.it")
     contact = Contact(
