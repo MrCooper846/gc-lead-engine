@@ -34,6 +34,11 @@ runs/
 runs_*/
 debug_logs/
 *.log
+*.pid
+
+# Named experiment/export batches (valuable local research data; not source fixtures)
+/deep_probe_sample_*/
+/odoo_*/
 
 # Local environment/config
 .env
