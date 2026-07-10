@@ -42,12 +42,68 @@ GENERIC_LOCALPART_RE = re.compile(
 )
 ROLE_HINT_RE = re.compile(
     r"(international|global|partnership|partnerships|admissions|recruitment|mobility|exchange|"
-    r"director|head|manager|officer|coordinator|relations|engagement)",
+    r"chancellor|director|head|manager|officer|coordinator|relations|engagement)",
+    re.IGNORECASE,
+)
+ROLE_TITLE_RE = re.compile(
+    r"\b("
+    r"adviser|advisor|assistant|coordinator|counsellor|counselor|dean|director|head|"
+    r"manager|officer|provost|recruiter|specialist|supervisor|vice|chancellor"
+    r")\b",
+    re.IGNORECASE,
+)
+ROLE_PAGE_TEXT_RE = re.compile(
+    r"\b("
+    r"about|academic course|address|announcement|application|apply|brochure|campus|"
+    r"click|complete|contact information|copyright|document review|engaged by|faq|fees|"
+    r"floor|following the|for all queries|further questions|highway|hunter street|"
+    r"instagram|initial enquiries can be directed|it will be sent|level\s+\d|"
+    r"global supporters|home|homepage|kakao|learn more|menu|more|notice|notices|"
+    r"office document|office no|overview|program overview|programs|recruiting|"
+    r"recruitment notice|requirements|scholarship|student life|supporters|"
+    r"the international office of your|there are various ways|twitter|"
+    r"undergraduate courses|url copy|visit our|website|with full details"
+    r")\b",
+    re.IGNORECASE,
+)
+NAME_PAGE_HEADING_RE = re.compile(
+    r"^(?:"
+    r"about us|admission guide|application guide|contact us|contact information|"
+    r"entry requirements|general entry requirements|key reminders|more info|read more|"
+    r"related links|skip navigation|student life|study abroad|top menu|view more|"
+    r"who to contact"
+    r")$",
+    re.IGNORECASE,
+)
+NAME_FRAGMENT_RE = re.compile(
+    r"^(?:"
+    r"apply|contact|entry|guide|information|links|menu|more|navigation|reminders|"
+    r"requirements|top|us|view"
+    r")$",
     re.IGNORECASE,
 )
 PROFILE_LINK_RE = re.compile(r"(staff|profile|person|people|directory|team)", re.IGNORECASE)
 BLOCK_HINT_RE = re.compile(r"(staff|profile|person|people|team|contact|directory)", re.IGNORECASE)
 DEPARTMENT_RE = re.compile(r"\b(department|faculty|school|college|office|division|directorate)\b", re.IGNORECASE)
+MAX_ROLE_LENGTH = 120
+MAX_ROLE_WORDS = 14
+ROLE_PREFIX_TERMS = {
+    "admission",
+    "admissions",
+    "engagement",
+    "exchange",
+    "global",
+    "international",
+    "partnership",
+    "partnerships",
+    "program",
+    "programs",
+    "recruitment",
+    "relations",
+    "student",
+    "students",
+    "team",
+}
 
 
 @dataclass
@@ -322,13 +378,11 @@ def _extract_heading_sibling_blocks(root: _HtmlNode, source_url: str) -> list[Pe
         if node.tag not in {"h2", "h3", "h4"}:
             continue
         heading = _direct_text(node) or _node_text(node)
+        heading = _clean_name_candidate(heading) or ""
         if not looks_like_person_name(heading):
             continue
         siblings = node.parent.children if node.parent else []
-        try:
-            index = siblings.index(node)
-        except ValueError:
-            index = -1
+        index = next((idx for idx, sibling in enumerate(siblings) if sibling is node), -1)
         nearby_nodes = siblings[index + 1 : index + 5] if index >= 0 else []
         raw_text = clean_contact_text(" ".join([heading, *(_node_text(item) for item in nearby_nodes)]))
         links: list[tuple[str, str]] = []
@@ -517,7 +571,13 @@ def _block_from_text_and_links(
     name, role = infer_name_and_role_from_context(raw_text, email=email or "")
     if not name:
         name = _first_name_in_text(raw_text)
-    role = _cleanup_role_against_name_email(role or extract_role(raw_text), name, email)
+    name = _clean_name_candidate(name or "")
+    role = _cleanup_role_against_name_email(
+        role or extract_role(raw_text) or _role_after_contact_label(raw_text),
+        name,
+        email,
+    )
+    role = _recover_role_parenthetical(raw_text, role)
     profile_url = _profile_url_from_links(links)
     if name and email and not email_matches_name(email, name):
         name = None
@@ -543,23 +603,24 @@ def _block_from_text_and_links(
 
 
 def _contact_from_person_block(institution: Institution, block: PersonBlock) -> Contact | None:
-    if not (block.email or (block.name and (block.role or block.profile_url))):
+    name = _clean_name_candidate(block.name or "")
+    if not (block.email or (name and (block.role or block.profile_url))):
         return None
-    evidence_type = EvidenceType.STAFF_PROFILE if block.name else EvidenceType.DIRECT_EMAIL
+    evidence_type = EvidenceType.STAFF_PROFILE if name else EvidenceType.DIRECT_EMAIL
     email_source = "direct" if block.email else "missing"
-    flags = ["named_block"] if block.name else []
+    flags = ["named_block"] if name else []
     if not block.email:
         flags.append("missing_email")
     return Contact(
         institution_id=institution.id,
-        name=block.name,
+        name=name,
         role=block.role,
         email=block.email,
         phone=block.phone,
         department=block.department,
         confidence=block.confidence,
         email_source=email_source,
-        candidate_status="named_contact" if block.name else "direct_contact",
+        candidate_status="named_contact" if name else "direct_contact",
         cleanup_flags=flags,
         notes=[block.evidence_reason],
         evidence=[
@@ -572,6 +633,29 @@ def _contact_from_person_block(institution: Institution, block: PersonBlock) -> 
             )
         ],
     )
+
+
+def _role_after_contact_label(raw_text: str) -> str | None:
+    match = re.search(
+        r"(?i)\b(?:email|e-mail|contact)\s*:\s*(.+?)(?:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|$)",
+        raw_text,
+    )
+    if not match:
+        return None
+    return extract_role(match.group(1))
+
+
+def _recover_role_parenthetical(raw_text: str, role: str | None) -> str | None:
+    if not role:
+        return None
+    match = re.search(
+        rf"(?i)\b{re.escape(role)}\s*(\([A-Za-z][A-Za-z\s,&/-]{{1,40}}\))",
+        raw_text,
+    )
+    if not match:
+        return role
+    candidate = normalize_space(f"{role} {match.group(1)}")
+    return candidate if _role_shape_is_reasonable(candidate) else role
 
 
 def _person_block_confidence(
@@ -705,6 +789,7 @@ def _contact_from_email(
     snippet: str | None,
 ) -> Contact:
     name, role = infer_name_and_role_from_context(snippet or "", email=email)
+    name = _clean_name_candidate(name or "")
     role = role or infer_role_from_context(snippet or "")
     phone = infer_phone_from_context(snippet or "")
     confidence = _base_evidence_confidence(evidence_type)
@@ -754,7 +839,7 @@ def _merge_contact(existing: Contact | None, new: Contact) -> Contact:
     return existing.model_copy(
         update={
             "name": primary.name or secondary.name,
-            "role": _better_role(primary.role, secondary.role),
+            "role": _better_contact_role(primary, secondary),
             "phone": primary.phone or secondary.phone,
             "department": primary.department or secondary.department,
             "confidence": max(existing.confidence, new.confidence),
@@ -763,6 +848,40 @@ def _merge_contact(existing: Contact | None, new: Contact) -> Contact:
             "cleanup_flags": flags,
         }
     )
+
+
+def _better_contact_role(left: Contact, right: Contact) -> str | None:
+    left_priority = _role_evidence_priority(left)
+    right_priority = _role_evidence_priority(right)
+    if left_priority > right_priority:
+        return _clean_structured_role(left.role) or _sanitize_role_text(left.role)
+    if right_priority > left_priority:
+        return _clean_structured_role(right.role) or _sanitize_role_text(right.role)
+    return _better_role(left.role, right.role)
+
+
+def _clean_structured_role(role: str | None) -> str | None:
+    text = clean_contact_text(role or "").strip(" ,;:-")
+    if _role_shape_is_reasonable(text) and not _looks_like_page_text_role(text):
+        return text
+    return None
+
+
+def _role_evidence_priority(contact: Contact) -> int:
+    if not contact.role:
+        return 0
+    methods = {item.extraction_method for item in contact.evidence}
+    if "table_row" in methods:
+        return 5
+    if "html_card" in methods:
+        return 4
+    if "profile_link" in methods or "heading_sibling" in methods:
+        return 3
+    if "llm_contact_extraction" in methods:
+        return 2
+    if "email_context_window" in methods:
+        return 1
+    return 0
 
 
 def _better_role(left: str | None, right: str | None) -> str | None:
@@ -790,10 +909,20 @@ def _better_role(left: str | None, right: str | None) -> str | None:
 def _sanitize_role_text(role: str | None) -> str | None:
     if not role:
         return None
-    cleaned = clean_contact_text(role)
-    cleaned = re.sub(r"(?i)^(dr|prof|professor|mr|ms|mrs|miss)\.?\s+(?=(director|head|manager|officer|coordinator|advisor|adviser|international|global))", "", cleaned)
-    cleaned = PHONE_RE.sub("", EMAIL_RE.sub("", cleaned))
-    return cleaned.strip(" ,;:-") or None
+    fragments = _role_fragments(role)
+    fragments = sorted(fragments, key=lambda value: 0 if ROLE_TITLE_RE.search(value) else 1)
+    for fragment in fragments:
+        cleaned = re.sub(
+            r"(?i)^(dr|prof|professor|mr|ms|mrs|miss)\.?\s+"
+            r"(?=(director|head|manager|officer|coordinator|advisor|adviser|international|global))",
+            "",
+            fragment,
+        )
+        cleaned = PHONE_RE.sub("", EMAIL_RE.sub("", cleaned))
+        compact = _compact_role_fragment(cleaned)
+        if compact:
+            return compact
+    return None
 
 
 def normalize_email(value: str) -> str:
@@ -802,6 +931,8 @@ def normalize_email(value: str) -> str:
         candidate = candidate[7:]
     candidate = re.sub(r"^(?:u00[0-9a-f]{2})+", "", candidate)
     candidate = candidate.split("?", 1)[0].strip(".,;:()[]<>\"'")
+    if re.search(r"\.(?:png|jpe?g|gif|svg|webp|ico|css|js|woff2?|ttf|eot)$", candidate):
+        return ""
     return candidate if EMAIL_RE.fullmatch(candidate) else ""
 
 
@@ -828,11 +959,7 @@ def extract_role(text: str) -> str | None:
     candidate = infer_role_from_context(text)
     if not candidate:
         return None
-    candidate = re.sub(r"(?i)\bemail\s*:.*$", "", candidate)
-    candidate = re.sub(r"(?i)\btelephone\s*:.*$", "", candidate)
-    candidate = EMAIL_RE.sub("", candidate)
-    candidate = PHONE_RE.sub("", candidate)
-    return clean_contact_text(candidate)[:180] or None
+    return _sanitize_role_text(candidate)
 
 
 def extract_department(text: str) -> str | None:
@@ -918,12 +1045,21 @@ def infer_role_from_context(context: str) -> str | None:
     text = normalize_space(context)
     if not text or not ROLE_HINT_RE.search(text):
         return None
+    html_tokens = _html_text_tokens(context)
+    if html_tokens:
+        role = _first_likely_role(html_tokens)
+        if role:
+            return role
+    lines = _strip_tags_to_lines(context)
+    role = _first_likely_role(lines)
+    if role:
+        return role
     sentences = re.split(r"(?<=[.!?])\s+|\s{2,}", text)
     for sentence in sentences:
-        sentence = normalize_space(sentence)
-        if ROLE_HINT_RE.search(sentence):
-            return sentence[:180]
-    return text[:180]
+        candidate = _clean_role_candidate(sentence)
+        if candidate:
+            return candidate
+    return _clean_role_candidate(text)
 
 
 class _TextTokenParser(HTMLParser):
@@ -1011,7 +1147,7 @@ def _first_likely_role(tokens: list[str]) -> str | None:
         if EMAIL_RE.search(token):
             continue
         candidate = _clean_role_candidate(token)
-        if candidate and ROLE_HINT_RE.search(candidate):
+        if candidate:
             return candidate[:180]
     return None
 
@@ -1047,6 +1183,8 @@ def _clean_name_candidate(value: str) -> str | None:
     ).strip()
     text = re.sub(r"(?i)\s+(email|telephone|phone)\s*:.*$", "", text).strip()
     text = text.strip(" ,;:|()[]")
+    if not text or NAME_PAGE_HEADING_RE.match(text) or NAME_FRAGMENT_RE.match(text):
+        return None
     return text or None
 
 
@@ -1055,10 +1193,182 @@ def _clean_role_candidate(value: str) -> str | None:
     text = re.sub(r"(?i)^[a-z]{1,8}>\s*", "", text).strip()
     text = re.sub(r"(?i)\b(email|telephone|phone)\s*:.*$", "", text).strip()
     text = text.strip(" ,;:|[]")
-    return text or None
+    return _sanitize_role_text(text)
+
+
+def _role_fragments(value: str) -> list[str]:
+    text = clean_contact_text(value)
+    text = re.sub(r"https?://\S+|www\.\S+", " ", text, flags=re.IGNORECASE)
+    text = EMAIL_RE.sub(" ", text)
+    text = PHONE_RE.sub(" ", text)
+    text = re.sub(
+        r"(?i)\b(send e-?mail|e-?mail|telephone|phone|tel|fax|전화|대표번호)\b",
+        "\n",
+        text,
+    )
+    text = re.sub(r"(?i)\b(home|menu|notice|notices|faq|copyright|url copy)\b", "\n", text)
+    parts = re.split(r"\n|[|•·;]| {2,}|(?<=[.!?])\s+", text)
+    output = []
+    for part in parts:
+        candidate = normalize_space(part).strip(" ,;:-[]▫")
+        if candidate:
+            output.append(candidate)
+    return output or [normalize_space(text)]
+
+
+def _compact_role_fragment(value: str) -> str | None:
+    text = normalize_space(value).strip(" ,;:-▫")
+    text = re.sub(r"(?i)^info\s+(?=office\b)", "", text).strip(" ,;:-▫")
+    text = re.sub(r"^\([^)]{1,16}\)\s+", "", text).strip(" ,;:-▫")
+    if not text or not ROLE_HINT_RE.search(text):
+        return None
+    if re.search(r"(?i)\bcenter for korean language and culture\b", text):
+        return None
+    if re.search(
+        r"(?i)^(it will be sent|following the|in many instances|the international office of your)\b",
+        text,
+    ):
+        return None
+    office_match = re.search(r"(?i)\b(international|global)\s+office\b", text)
+    if office_match and _looks_like_page_text_role(text) and re.search(
+        r"(?i)\b(address|floor|highway|hunter street|level\s+\d|office no|united kingdom)\b",
+        text,
+    ):
+        return f"{office_match.group(1).title()} Office"
+    title_match = ROLE_TITLE_RE.search(text)
+    if not title_match:
+        if (
+            _looks_like_office_role(text)
+            and _role_shape_is_reasonable(text)
+            and not _looks_like_page_text_role(text)
+        ):
+            return text
+        return None
+    text = _shorten_role_title(text)
+    if _role_shape_is_reasonable(text) and not _looks_like_page_text_role(text):
+        return text
+
+    words = text.split()
+    title_word_index = 0
+    for index, word in enumerate(words):
+        if ROLE_TITLE_RE.search(word):
+            title_word_index = index
+            break
+    start = max(0, title_word_index - 5)
+    end = min(len(words), title_word_index + 10)
+    fragment = normalize_space(" ".join(words[start:end])).strip(" ,;:-")
+    if _role_shape_is_reasonable(fragment) and not _looks_like_page_text_role(fragment):
+        return fragment
+    return None
+
+
+def _shorten_role_title(value: str) -> str:
+    text = normalize_space(value)
+    title_match = ROLE_TITLE_RE.search(text)
+    if not title_match:
+        return text
+    title_text = _title_text_with_relevant_prefix(text, title_match.start())
+    title_text = re.split(
+        r"(?i)\b(send e-?mail|telephone|phone|tel|fax|email|e-mail|official contact|"
+        r"engaged by|for all queries|there are various ways|with full details)\b",
+        title_text,
+        maxsplit=1,
+    )[0]
+    title_text = re.sub(r"(?i)^team\s+(?=head\b)", "", title_text).strip(" ,;:-")
+    title_text = re.sub(r"(?i)\s+office of .*$", "", title_text).strip(" ,;:-")
+    title_text = re.sub(r"(?i)^info\s+(?=office\b)", "", title_text).strip(" ,;:-")
+    compact_match = re.match(
+        r"(?i)^("
+        r"(?:(?:admission|admissions|engagement|exchange|global|international|"
+        r"partnership|partnerships|programs?|recruitment|relations|student|students|team)\s+){0,4}"
+        r"(?:(?:assistant|head|team)\s+)?(?:manager|coordinator|officer|assistant|specialist|recruiter)"
+        r"(?:\s+[^\x00-\x7F]{1,10})?"
+        r"(?:\s*\([^)]+\))?"
+        r")\b",
+        title_text,
+    )
+    if compact_match:
+        return re.sub(r"(?i),?\s+at$", "", normalize_space(compact_match.group(1))).strip(" ,;:-")
+    senior_match = re.match(
+        r"(?i)^("
+        r"(?:(?:vice\s+)?(?:chancellor|dean|director|head|provost))"
+        r"(?:\s*\([^)]+\))?"
+        r"(?:\s+(?:of|for|and|&|international|global|programs?|affairs|relations|"
+        r"engagement|partnerships?|services|student|students|exchange|admissions?|"
+        r"office|operations|recruitment|marketing)){0,8}"
+        r"\b"
+        r"(?:\s*\([^)]+\))?"
+        r")",
+        title_text,
+    )
+    if senior_match:
+        return normalize_space(senior_match.group(1)).strip(" ,;:-")
+    return normalize_space(" ".join(title_text.split()[:MAX_ROLE_WORDS])).strip(" ,;:-")
+
+
+def _title_text_with_relevant_prefix(text: str, title_start: int) -> str:
+    title_text = text[title_start:]
+    prefix = text[:title_start].rsplit(",", 1)[-1]
+    prefix_words = [
+        word.strip(" ,;:-()[]")
+        for word in prefix.split()[-4:]
+        if word.strip(" ,;:-()[]")
+    ]
+    relevant_prefix = []
+    for word in reversed(prefix_words):
+        if word.lower() in ROLE_PREFIX_TERMS:
+            relevant_prefix.append(word)
+            continue
+        break
+    if not relevant_prefix:
+        return title_text
+    prefix_text = " ".join(reversed(relevant_prefix))
+    return normalize_space(f"{prefix_text} {title_text}")
+
+
+def _role_shape_is_reasonable(value: str) -> bool:
+    text = normalize_space(value)
+    if not text:
+        return False
+    if len(text) > MAX_ROLE_LENGTH:
+        return False
+    if len(text.split()) > MAX_ROLE_WORDS:
+        return False
+    if re.search(r"https?://|www\.|@", text, flags=re.IGNORECASE):
+        return False
+    if re.search(r"<|/>|\b(?:src|alt|class|href)\s*=|/WEB-INF|fnctId=", text, flags=re.IGNORECASE):
+        return False
+    if _looks_like_page_text_role(text) and not ROLE_TITLE_RE.search(text):
+        return False
+    return True
+
+
+def _looks_like_page_text_role(value: str) -> bool:
+    text = normalize_space(value)
+    if re.search(r"(?i)^(in many instances|it will be sent|the international office of your)\b", text):
+        return True
+    return bool(ROLE_PAGE_TEXT_RE.search(text)) or len(re.findall(r"\b[A-Z][a-z]{3,}\b", text)) > 12
+
+
+def _looks_like_office_role(value: str) -> bool:
+    lowered = value.lower()
+    return "office" in lowered and any(
+        term in lowered
+        for term in (
+            "global",
+            "international",
+            "admission",
+            "admissions",
+            "exchange",
+            "partnership",
+        )
+    )
 
 
 def _looks_like_person_name(value: str) -> bool:
+    value = normalize_space(value)
+    if not value or NAME_PAGE_HEADING_RE.match(value) or NAME_FRAGMENT_RE.match(value):
+        return False
     if EMAIL_RE.search(value) or ROLE_HINT_RE.search(value):
         return False
     lowered = value.lower()

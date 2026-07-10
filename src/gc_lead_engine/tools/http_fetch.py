@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import gzip
 import hashlib
+from http.client import InvalidURL
+import zlib
 from contextlib import suppress
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -26,9 +29,38 @@ def fetch_page(candidate: CandidatePage, policy: AgentPolicy, timeout: float = 2
     try:
         with urlopen(request, timeout=timeout) as response:
             raw = response.read()
-            html = raw.decode(response.headers.get_content_charset() or "utf-8", errors="replace")
+            html = _decode_response_body(raw, response.headers)
             final_url = normalize_url(response.geturl()) or candidate.url
-            title, text = extract_title_and_text(html, final_url)
+            try:
+                title, text = extract_title_and_text(html, final_url)
+            except AssertionError as exc:
+                return FetchedPage(
+                    institution_id=candidate.institution_id,
+                    url=candidate.url,
+                    final_url=final_url,
+                    status_code=response.status,
+                    method=FetchMethod.HTTP,
+                    content_hash=hashlib.sha256(raw).hexdigest(),
+                    success=False,
+                    failure_type=FailureType.EMPTY_CONTENT,
+                    failure_reason=f"Fetched page could not be parsed as HTML: {exc}",
+                )
+            blocked_reason = _blocked_page_reason(text)
+            if blocked_reason:
+                return FetchedPage(
+                    institution_id=candidate.institution_id,
+                    url=candidate.url,
+                    final_url=final_url,
+                    status_code=response.status,
+                    method=FetchMethod.HTTP,
+                    title=title,
+                    text=text,
+                    html=html,
+                    content_hash=hashlib.sha256(raw).hexdigest(),
+                    success=False,
+                    failure_type=FailureType.BLOCKED,
+                    failure_reason=blocked_reason,
+                )
             fetched = FetchedPage(
                 institution_id=candidate.institution_id,
                 url=candidate.url,
@@ -41,7 +73,11 @@ def fetch_page(candidate: CandidatePage, policy: AgentPolicy, timeout: float = 2
                 content_hash=hashlib.sha256(raw).hexdigest(),
                 success=bool(text.strip()),
                 failure_type=FailureType.NONE if text.strip() else FailureType.EMPTY_CONTENT,
-                failure_reason=None if text.strip() else "Fetched page had no extractable text.",
+                failure_reason=(
+                    None
+                    if text.strip()
+                    else "Fetched page could not be parsed into extractable HTML text."
+                ),
             )
             if not fetched.success and policy.allow_playwright:
                 return _fallback_to_playwright(candidate, fetched, timeout=policy.playwright_timeout_seconds)
@@ -77,6 +113,24 @@ def fetch_page(candidate: CandidatePage, policy: AgentPolicy, timeout: float = 2
             success=False,
             failure_type=FailureType.HTTP_ERROR,
             failure_reason=str(exc.reason),
+        )
+    except ConnectionResetError as exc:
+        return FetchedPage(
+            institution_id=candidate.institution_id,
+            url=candidate.url,
+            method=FetchMethod.HTTP,
+            success=False,
+            failure_type=FailureType.HTTP_ERROR,
+            failure_reason=str(exc),
+        )
+    except (InvalidURL, ValueError) as exc:
+        return FetchedPage(
+            institution_id=candidate.institution_id,
+            url=candidate.url,
+            method=FetchMethod.HTTP,
+            success=False,
+            failure_type=FailureType.PARSE_ERROR,
+            failure_reason=str(exc),
         )
 
 
@@ -130,8 +184,23 @@ def render_page_with_playwright(candidate: CandidatePage, timeout: float = 30.0)
             failure_reason="Playwright render timed out.",
         )
 
-    title, text = extract_title_and_text(html, final_url)
     raw = html.encode("utf-8", errors="replace")
+    title, text = extract_title_and_text(html, final_url)
+    blocked_reason = _blocked_page_reason(text)
+    if blocked_reason:
+        return FetchedPage(
+            institution_id=candidate.institution_id,
+            url=candidate.url,
+            final_url=final_url,
+            method=FetchMethod.PLAYWRIGHT,
+            title=title,
+            text=text,
+            html=html,
+            content_hash=hashlib.sha256(raw).hexdigest(),
+            success=False,
+            failure_type=FailureType.BLOCKED,
+            failure_reason=blocked_reason,
+        )
     return FetchedPage(
         institution_id=candidate.institution_id,
         url=candidate.url,
@@ -163,3 +232,26 @@ def _fallback_to_playwright(
             ),
         }
     )
+
+
+def _decode_response_body(raw: bytes, headers) -> str:
+    content_encoding = (headers.get("content-encoding") or "").lower()
+    if "gzip" in content_encoding:
+        raw = gzip.decompress(raw)
+    elif "deflate" in content_encoding:
+        raw = zlib.decompress(raw)
+    return raw.decode(headers.get_content_charset() or "utf-8", errors="replace")
+
+
+def _blocked_page_reason(text: str) -> str | None:
+    normalized = " ".join(str(text or "").lower().split())
+    blocked_phrases = (
+        "has been banned",
+        "access denied",
+        "temporarily blocked",
+        "request blocked",
+        "forbidden",
+    )
+    if any(phrase in normalized for phrase in blocked_phrases):
+        return "Fetched page appears to be an access-block page."
+    return None

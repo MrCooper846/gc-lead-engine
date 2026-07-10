@@ -57,6 +57,33 @@ class LLMExtractionAudit(BaseModel):
         return value
 
 
+class AgenticProbeAudit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source_urls: list[str] = Field(default_factory=list)
+    provider: str = "openai"
+    model: str
+    prompt_version: str
+    input_sha256: str
+    prompt: str
+    raw_response: str | None = None
+    error: str | None = None
+    trigger_reason: str | None = None
+    failure_mode: str | None = None
+    proposed_pages: int = Field(default=0, ge=0)
+    proposed_contacts: int = Field(default=0, ge=0)
+    accepted_contacts: int = Field(default=0, ge=0)
+    created_at: datetime = Field(default_factory=utc_now)
+
+    @field_validator("model", "prompt_version", "input_sha256", "prompt")
+    @classmethod
+    def required_strings_must_not_be_empty(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("value must not be empty")
+        return value
+
+
 class RunResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -68,6 +95,7 @@ class RunResult(BaseModel):
     contacts: list[Contact] = Field(default_factory=list)
     rejected_contacts: list[Contact] = Field(default_factory=list)
     llm_extraction_audits: list[LLMExtractionAudit] = Field(default_factory=list)
+    agentic_probe_audits: list[AgenticProbeAudit] = Field(default_factory=list)
     page_visits: list[PageVisit] = Field(default_factory=list)
     failures: list[FailureRecord] = Field(default_factory=list)
     trace: list[TraceEvent] = Field(default_factory=list)

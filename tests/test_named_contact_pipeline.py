@@ -77,6 +77,47 @@ def test_named_contact_extracted_from_table_row() -> None:
     assert "table_row" in {item.extraction_method for item in contact.evidence}
 
 
+def test_named_contact_table_rows_with_th_cells_keep_each_row_position() -> None:
+    page = FetchedPage(
+        institution_id="inst-1",
+        url="https://example.ac.uk/international/meet-the-partnerships-team",
+        success=True,
+        html="""
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Position</th><th>Email</th></tr>
+            <tr>
+              <th>Sergine Monple</th>
+              <th>Director of Global Engagement</th>
+              <th><a href="mailto:s.monple@example.ac.uk">s.monple@example.ac.uk</a></th>
+            </tr>
+            <tr>
+              <th><a href="/international/staff-profile-of-caroline-pearson">Caroline Pearson</a></th>
+              <th>Senior International Partnerships Development Officer</th>
+              <th><a href="mailto:c.pearson@example.ac.uk">c.pearson@example.ac.uk</a></th>
+            </tr>
+            <tr>
+              <th><a href="/international/staff-profile-of-rachel-wang">Rachel Wang</a></th>
+              <th>Country Manager of China</th>
+              <th><a href="mailto:r.wang@example.ac.uk">r.wang@example.ac.uk</a></th>
+            </tr>
+          </thead>
+        </table>
+        """,
+        text=(
+            "Sergine Monple Director of Global Engagement s.monple@example.ac.uk "
+            "Caroline Pearson Senior International Partnerships Development Officer c.pearson@example.ac.uk "
+            "Rachel Wang Country Manager of China r.wang@example.ac.uk"
+        ),
+    )
+
+    contacts = extract_contacts_from_page(_institution(), page, AgentPolicy())
+    by_email = {item.email: item for item in contacts}
+
+    assert by_email["c.pearson@example.ac.uk"].role == "Senior International Partnerships Development Officer"
+    assert by_email["r.wang@example.ac.uk"].role == "Country Manager of China"
+
+
 def test_named_contact_extracted_from_heading_sibling_structure() -> None:
     page = FetchedPage(
         institution_id="inst-1",

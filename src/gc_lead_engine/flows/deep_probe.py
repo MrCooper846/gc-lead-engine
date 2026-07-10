@@ -38,7 +38,7 @@ def run_deep_probe_queue(
     continue_on_error: bool = True,
 ) -> DeepProbeRunSummary:
     storage = LocalStorage(output_dir)
-    runtime = RuntimeContext(storage=storage)
+    runtime = RuntimeContext(storage=storage, run_settings={"checkpoint": True})
     queued_before = len(storage.load_deep_probe_queue())
     items = storage.claim_deep_probe_items(limit)
     summary = DeepProbeRunSummary(
@@ -49,6 +49,7 @@ def run_deep_probe_queue(
     policy = AgentPolicy.deep_probe()
 
     for item in items:
+        storage.write_deep_probe_in_progress(item)
         institution = Institution(
             id=item.institution_id,
             name=item.institution_name,
@@ -73,6 +74,7 @@ def run_deep_probe_queue(
         summary.contacts_found += len(result.contacts)
         if result.needs_deep_probe:
             summary.requeued += 1
+        storage.clear_deep_probe_in_progress(item)
 
     return summary
 

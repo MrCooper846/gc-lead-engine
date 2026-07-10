@@ -7,7 +7,12 @@ from gc_lead_engine.models import AgentPolicy, FetchedPage, Institution
 from gc_lead_engine.tools import llm_extract
 
 
+def _ignore_repo_dotenv(monkeypatch) -> None:
+    monkeypatch.setattr(llm_extract, "_DOTENV_CACHE", {})
+
+
 def test_llm_extraction_is_inert_without_api_key(monkeypatch) -> None:
+    _ignore_repo_dotenv(monkeypatch)
     monkeypatch.delenv("GC_LEAD_LLM_API_KEY", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
 
@@ -40,7 +45,10 @@ def test_llm_extraction_is_inert_without_api_key(monkeypatch) -> None:
 
 
 def test_llm_extraction_parses_named_contacts_and_audits(monkeypatch) -> None:
+    _ignore_repo_dotenv(monkeypatch)
     monkeypatch.setenv("GC_LEAD_LLM_API_KEY", "test-key")
+    monkeypatch.delenv("GC_LEAD_LLM_MODEL", raising=False)
+    monkeypatch.delenv("OPENAI_MODEL", raising=False)
     monkeypatch.setattr(
         llm_extract,
         "_call_openai_chat",

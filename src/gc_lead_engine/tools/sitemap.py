@@ -5,6 +5,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 
+from gc_lead_engine.locales import locale_pack_for_country
 from gc_lead_engine.models import AgentPolicy
 from gc_lead_engine.tools.discovery import score_candidate_url
 from gc_lead_engine.tools.http_headers import default_http_headers
@@ -21,6 +22,7 @@ def discover_sitemap_urls(
     if not normalized_site or not policy.allow_http:
         return []
 
+    locale_pack = locale_pack_for_country(None, normalized_site)
     sitemap_urls = _candidate_sitemap_urls(normalized_site, timeout=timeout)
     discovered: dict[str, float] = {}
     for sitemap_url in sitemap_urls:
@@ -28,7 +30,7 @@ def discover_sitemap_urls(
             normalized = normalize_url(url)
             if not normalized or not same_site(normalized, normalized_site):
                 continue
-            score = score_candidate_url(normalized)
+            score = score_candidate_url(normalized, locale_pack=locale_pack)
             if score < 0.22:
                 continue
             discovered[normalized] = max(score, discovered.get(normalized, 0.0))

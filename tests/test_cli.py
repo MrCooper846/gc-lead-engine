@@ -129,6 +129,41 @@ def test_cli_export_writes_requested_file(tmp_path) -> None:
     assert (destination / "result.json").exists()
 
 
+def test_cli_export_writes_odoo_staging_file(tmp_path) -> None:
+    now = utc_now()
+    stored = RunResult(
+        run_id="run-odoo-export",
+        mode=RunMode.SINGLE,
+        institution_id="inst-1",
+        institution_name="Example University",
+        contacts=[Contact(institution_id="inst-1", email="hello@example.ac.uk", confidence=0.8)],
+        started_at=now,
+        finished_at=now,
+        success=True,
+    )
+    cli.LocalStorage(tmp_path).persist_run_result(stored)
+    destination = tmp_path / "exports"
+
+    result = CliRunner().invoke(
+        app,
+        [
+            "export",
+            "--run-id",
+            "run-odoo-export",
+            "--format",
+            "odoo-staging",
+            "--output-dir",
+            str(tmp_path),
+            "--destination",
+            str(destination),
+        ],
+    )
+
+    assert result.exit_code == 0
+    assert "exported=" in result.output
+    assert (destination / "odoo_staging_contacts.csv").exists()
+
+
 def test_cli_export_reports_missing_run(tmp_path) -> None:
     result = CliRunner().invoke(
         app,

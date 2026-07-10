@@ -129,7 +129,10 @@ def refresh(
 @app.command()
 def export(
     run_id: str = typer.Option(..., help="Run ID to export."),
-    format: str = typer.Option("csv", help="Export format: csv, json, or crm."),
+    format: str = typer.Option(
+        "csv",
+        help="Export format: csv, json, crm, odoo-staging, or extraction-diagnostics.",
+    ),
     output_dir: Path = typer.Option(Path("."), help="Directory containing .storage and runs."),
     destination: Path | None = typer.Option(None, help="Optional destination directory for export file."),
 ) -> None:

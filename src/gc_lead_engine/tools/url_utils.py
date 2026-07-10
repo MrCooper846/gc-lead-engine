@@ -12,6 +12,12 @@ def normalize_url(url: str, *, base_url: str | None = None) -> str:
     parsed = urlparse(value if "://" in value else f"https://{value}")
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
         return ""
+    if "@" in parsed.netloc:
+        return ""
+    try:
+        parsed.port
+    except ValueError:
+        return ""
     path = parsed.path or ""
     if path == "/":
         path = ""

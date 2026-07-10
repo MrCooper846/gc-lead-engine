@@ -89,9 +89,21 @@ def test_policy_factories_encode_operating_modes() -> None:
 
     assert seed.mode == RunMode.SEED
     assert not seed.use_previous_traces
+    assert seed.max_pages == 70
+    assert seed.max_depth == 3
+    assert seed.stop_after_contacts == 150
+    assert seed.llm_max_pages_per_run == 18
+    assert seed.agentic_max_calls_per_run == 1
+    assert seed.agentic_max_candidate_pages == 8
     assert refresh.mode == RunMode.REFRESH
     assert refresh.use_previous_traces
     assert deep_probe.mode == RunMode.DEEP_PROBE
+    assert deep_probe.max_pages == 60
+    assert deep_probe.max_depth == 3
+    assert deep_probe.stop_after_contacts == 5
+    assert deep_probe.min_contact_confidence == 0.65
+    assert deep_probe.llm_max_pages_per_run == 24
+    assert deep_probe.agentic_max_contact_proposals == 12
     assert deep_probe.allow_email_inference
     assert deep_probe.require_review_for_inferred_emails
 

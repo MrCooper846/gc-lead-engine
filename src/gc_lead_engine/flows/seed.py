@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
 from gc_lead_engine.graph.runner import arun_single_institution, run_single_institution
@@ -97,7 +99,7 @@ async def aseed_country(
     max_concurrent_institutions: int = 5,
 ) -> SeedRunSummary:
     country = country_code.strip().upper()
-    institutions = await asyncio.to_thread(load_openalex_country, country, limit)
+    institutions = await _run_in_worker(load_openalex_country, country, limit)
     storage = LocalStorage(output_dir)
     runtime = RuntimeContext(storage=storage)
     policy = AgentPolicy.seed().model_copy(
@@ -125,7 +127,7 @@ async def aseed_country(
             summary.failed_runs += 1
             summary.errors.append(f"{institution.name}: {exc}")
 
-        paths = await asyncio.to_thread(
+        paths = await _run_in_worker(
             storage.persist_run_result,
             result,
             website=institution.homepage_url or "",
@@ -146,6 +148,21 @@ async def aseed_country(
             raise exc
 
     return summary
+
+
+async def _run_in_worker(function, *args, **kwargs):
+    """Run blocking seed work without relying on the loop's default executor shutdown."""
+    executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="gc-lead-seed")
+    future = executor.submit(partial(function, *args, **kwargs))
+    try:
+        while not future.done():
+            await asyncio.sleep(0.01)
+        return future.result()
+    except asyncio.CancelledError:
+        future.cancel()
+        raise
+    finally:
+        executor.shutdown(wait=True, cancel_futures=True)
 
 
 def _failed_seed_result(institution: Institution, policy: AgentPolicy, exc: Exception) -> RunResult:

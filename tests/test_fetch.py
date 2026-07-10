@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import gzip
 from email.message import Message
 from urllib.error import HTTPError
 
@@ -53,6 +54,90 @@ def test_fetch_page_success(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "Mozilla/5.0" in seen_requests[0].get_header("User-agent")
     assert "text/html" in seen_requests[0].get_header("Accept")
     assert "it;q=0.8" in seen_requests[0].get_header("Accept-language")
+
+
+def test_fetch_page_decodes_gzip_response(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_urlopen(request: object, timeout: float) -> FakeResponse:
+        response = FakeResponse(
+            gzip.compress(b"<html><title>Contact</title><body>International Office</body></html>")
+        )
+        response.headers["content-encoding"] = "gzip"
+        return response
+
+    monkeypatch.setattr(http_fetch, "urlopen", fake_urlopen)
+
+    page = http_fetch.fetch_page(
+        CandidatePage(institution_id="inst-1", url="https://example.ac.uk/contact", source="test"),
+        AgentPolicy(),
+    )
+
+    assert page.success
+    assert page.title == "Contact"
+    assert "International Office" in page.text
+
+
+def test_fetch_page_marks_access_block_pages_as_blocked(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_urlopen(request: object, timeout: float) -> FakeResponse:
+        return FakeResponse(b"<html><body>31.120.17.155 has been banned</body></html>")
+
+    monkeypatch.setattr(http_fetch, "urlopen", fake_urlopen)
+
+    page = http_fetch.fetch_page(
+        CandidatePage(institution_id="inst-1", url="https://example.ac.uk/contact", source="test"),
+        AgentPolicy(allow_playwright=False),
+    )
+
+    assert not page.success
+    assert page.failure_type == FailureType.BLOCKED
+    assert page.failure_reason == "Fetched page appears to be an access-block page."
+
+
+def test_fetch_page_returns_failure_for_unparseable_html(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_urlopen(request: object, timeout: float) -> FakeResponse:
+        return FakeResponse(b"<![\xd0\xb7\xff\x00\x04")
+
+    monkeypatch.setattr(http_fetch, "urlopen", fake_urlopen)
+
+    page = http_fetch.fetch_page(
+        CandidatePage(institution_id="inst-1", url="https://example.ac.uk/contact", source="test"),
+        AgentPolicy(allow_playwright=False),
+    )
+
+    assert not page.success
+    assert page.failure_type == FailureType.EMPTY_CONTENT
+    assert page.failure_reason
+    assert "could not be parsed" in page.failure_reason
+
+
+def test_fetch_page_returns_failure_for_connection_reset(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_urlopen(request: object, timeout: float) -> FakeResponse:
+        raise ConnectionResetError(104, "Connection reset by peer")
+
+    monkeypatch.setattr(http_fetch, "urlopen", fake_urlopen)
+
+    page = http_fetch.fetch_page(
+        CandidatePage(institution_id="inst-1", url="https://example.ac.uk/contact", source="test"),
+        AgentPolicy(),
+    )
+
+    assert not page.success
+    assert page.failure_type == FailureType.HTTP_ERROR
+    assert "Connection reset by peer" in (page.failure_reason or "")
+
+
+def test_fetch_page_returns_failure_for_invalid_url() -> None:
+    page = http_fetch.fetch_page(
+        CandidatePage(
+            institution_id="inst-1",
+            url="https://mailto:support@international.example.ac.uk",
+            source="test",
+        ),
+        AgentPolicy(),
+    )
+
+    assert not page.success
+    assert page.failure_type == FailureType.PARSE_ERROR
+    assert page.failure_reason
 
 
 def test_fetch_page_respects_policy() -> None:

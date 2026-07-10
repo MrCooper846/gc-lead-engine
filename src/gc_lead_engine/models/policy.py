@@ -36,6 +36,10 @@ class AgentPolicy(BaseModel):
     llm_model: str = "gpt-4o-mini"
     llm_max_pages_per_run: int = Field(default=8, ge=0)
     llm_max_input_chars: int = Field(default=12000, ge=1000)
+    agentic_max_calls_per_run: int = Field(default=1, ge=0)
+    agentic_max_candidate_pages: int = Field(default=8, ge=0)
+    agentic_max_contact_proposals: int = Field(default=12, ge=0)
+    agentic_max_input_chars: int = Field(default=16000, ge=1000)
 
     require_review_for_inferred_emails: bool = True
     use_previous_traces: bool = False
@@ -45,10 +49,11 @@ class AgentPolicy(BaseModel):
     def seed(cls) -> "AgentPolicy":
         return cls(
             mode=RunMode.SEED,
-            max_pages=25,
-            max_depth=2,
-            stop_after_contacts=15,
+            max_pages=70,
+            max_depth=3,
+            stop_after_contacts=150,
             min_contact_confidence=0.65,
+            llm_max_pages_per_run=18,
             allow_llm_planning=False,
             allow_search_engine=False,
             allow_email_inference=False,
@@ -73,10 +78,11 @@ class AgentPolicy(BaseModel):
     def deep_probe(cls) -> "AgentPolicy":
         return cls(
             mode=RunMode.DEEP_PROBE,
-            max_pages=8,
-            max_depth=4,
-            stop_after_contacts=3,
-            min_contact_confidence=0.55,
+            max_pages=60,
+            max_depth=3,
+            stop_after_contacts=5,
+            min_contact_confidence=0.65,
+            llm_max_pages_per_run=24,
             allow_llm_planning=True,
             allow_search_engine=True,
             allow_email_inference=True,

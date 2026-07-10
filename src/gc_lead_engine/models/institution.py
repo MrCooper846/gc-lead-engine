@@ -47,6 +47,7 @@ class HomepageResolution(BaseModel):
     confidence: float = Field(default=0.0, ge=0.0, le=1.0)
     method: str
     notes: list[str] = Field(default_factory=list)
+    recovery_attempts: list[dict] = Field(default_factory=list)
 
     @field_validator("institution_id", "method")
     @classmethod

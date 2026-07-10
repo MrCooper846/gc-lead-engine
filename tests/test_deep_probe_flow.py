@@ -42,6 +42,8 @@ def test_run_deep_probe_queue_processes_and_requeues_empty_results(monkeypatch, 
     )
 
     def fake_run(institution, policy, runtime=None):
+        marker = tmp_path / ".storage" / "deep_probe_in_progress" / f"{institution.id}.json"
+        assert marker.exists()
         now = utc_now()
         contacts = (
             [Contact(institution_id=institution.id, email="hello@one.ac.uk", confidence=0.8)]
@@ -72,6 +74,8 @@ def test_run_deep_probe_queue_processes_and_requeues_empty_results(monkeypatch, 
     assert summary.requeued == 1
     queue = storage.load_deep_probe_queue()
     assert [item.institution_id for item in queue] == ["I2"]
+    assert not (tmp_path / ".storage" / "deep_probe_in_progress" / "I1.json").exists()
+    assert not (tmp_path / ".storage" / "deep_probe_in_progress" / "I2.json").exists()
 
 
 def test_run_deep_probe_queue_captures_failed_attempt(monkeypatch, tmp_path) -> None:

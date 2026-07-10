@@ -15,11 +15,18 @@ from gc_lead_engine.models.page import CandidatePage, FetchedPage, PageVisit
 from gc_lead_engine.models.person import PersonBlock
 from gc_lead_engine.models.policy import AgentPolicy
 from gc_lead_engine.models.queue import DeepProbeQueueItem
-from gc_lead_engine.models.run import FailureRecord, LLMExtractionAudit, RunResult, TraceEvent
+from gc_lead_engine.models.run import (
+    AgenticProbeAudit,
+    FailureRecord,
+    LLMExtractionAudit,
+    RunResult,
+    TraceEvent,
+)
 from gc_lead_engine.models.state import ContactGraphState
 
 __all__ = [
     "AgentPolicy",
+    "AgenticProbeAudit",
     "CandidatePage",
     "Contact",
     "ContactEvidence",

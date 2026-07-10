@@ -7,8 +7,10 @@ import re
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
+from gc_lead_engine.locales import locale_pack_for_institution
 from gc_lead_engine.models import (
     AgentPolicy,
     Contact,
@@ -48,7 +50,7 @@ def extract_contacts_with_llm(
 
     if not policy.allow_llm_extraction:
         return LLMExtractionResult()
-    if not _page_is_promising(source_url, page_text):
+    if not _page_is_promising(institution, source_url, page_text):
         return LLMExtractionResult()
 
     try:
@@ -207,18 +209,21 @@ def _build_prompt(institution: Institution, source_url: str, page_text: str) -> 
     )
 
 
-def _page_is_promising(source_url: str, text: str) -> bool:
+def _page_is_promising(institution: Institution, source_url: str, text: str) -> bool:
     haystack = f"{source_url} {text}".lower()
     if "@" in haystack or "mailto:" in haystack:
         return True
-    return bool(
-        re.search(
-            r"\b(international|global|partnership|relations|exchange|mobility|"
-            r"erasmus|recruitment|director|head|manager|officer|coordinator|"
-            r"internazionale|relazioni|rapporti|mobilita|mobilit[aà])\b",
-            haystack,
-        )
+    locale_pack = locale_pack_for_institution(institution)
+    terms = (
+        *locale_pack.search_terms,
+        *locale_pack.strong_positive_terms,
+        "director",
+        "head",
+        "manager",
+        "officer",
+        "coordinator",
     )
+    return any(re.search(rf"\b{re.escape(term)}\b", haystack) for term in terms)
 
 
 def _load_json_object(raw_response: str) -> dict[str, Any]:
@@ -247,12 +252,54 @@ def _confidence(value: object, *, default: float) -> float:
 
 
 def _api_key() -> str:
-    return os.environ.get("GC_LEAD_LLM_API_KEY") or os.environ.get("OPENAI_API_KEY") or ""
+    return _env_value("GC_LEAD_LLM_API_KEY") or _env_value("OPENAI_API_KEY")
 
 
 def _model(policy: AgentPolicy) -> str:
-    return os.environ.get("GC_LEAD_LLM_MODEL") or os.environ.get("OPENAI_MODEL") or policy.llm_model
+    return _env_value("GC_LEAD_LLM_MODEL") or _env_value("OPENAI_MODEL") or policy.llm_model
 
 
 def _base_url() -> str:
-    return os.environ.get("GC_LEAD_LLM_BASE_URL") or os.environ.get("OPENAI_BASE_URL") or DEFAULT_BASE_URL
+    return _env_value("GC_LEAD_LLM_BASE_URL") or _env_value("OPENAI_BASE_URL") or DEFAULT_BASE_URL
+
+
+def _env_value(name: str) -> str:
+    value = os.environ.get(name)
+    if value:
+        return value
+    return _dotenv_values().get(name, "")
+
+
+_DOTENV_CACHE: dict[str, str] | None = None
+
+
+def _dotenv_values() -> dict[str, str]:
+    global _DOTENV_CACHE
+    if _DOTENV_CACHE is not None:
+        return _DOTENV_CACHE
+
+    values: dict[str, str] = {}
+    for directory in [Path.cwd(), *Path.cwd().parents]:
+        path = directory / ".env"
+        if not path.is_file():
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            item = line.strip()
+            if not item or item.startswith("#") or "=" not in item:
+                continue
+            key, raw_value = item.split("=", 1)
+            key = key.strip()
+            if key not in {
+                "GC_LEAD_LLM_API_KEY",
+                "OPENAI_API_KEY",
+                "GC_LEAD_LLM_MODEL",
+                "OPENAI_MODEL",
+                "GC_LEAD_LLM_BASE_URL",
+                "OPENAI_BASE_URL",
+            }:
+                continue
+            values[key] = raw_value.strip().strip("'\"")
+        break
+
+    _DOTENV_CACHE = values
+    return values

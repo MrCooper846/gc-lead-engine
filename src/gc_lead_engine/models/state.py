@@ -6,7 +6,13 @@ from gc_lead_engine.models.contact import Contact
 from gc_lead_engine.models.institution import HomepageResolution, Institution
 from gc_lead_engine.models.page import CandidatePage, FetchedPage, PageVisit
 from gc_lead_engine.models.policy import AgentPolicy
-from gc_lead_engine.models.run import FailureRecord, LLMExtractionAudit, RunResult, TraceEvent
+from gc_lead_engine.models.run import (
+    AgenticProbeAudit,
+    FailureRecord,
+    LLMExtractionAudit,
+    RunResult,
+    TraceEvent,
+)
 
 
 def merge_candidate_pages(left: list[CandidatePage], right: list[CandidatePage]) -> list[CandidatePage]:
@@ -49,10 +55,14 @@ class ContactGraphState(TypedDict, total=False):
     approved_contacts: list[Contact]
     rejected_contacts: list[Contact]
     llm_extraction_audits: list[LLMExtractionAudit]
+    agentic_probe_audits: list[AgenticProbeAudit]
+    agentic_probe_attempted: bool
+    agentic_probe_contacts_added: bool
 
     page_visits: list[PageVisit]
     failures: list[FailureRecord]
     trace: list[TraceEvent]
+    previous_trace: dict
 
     result: RunResult | None
     needs_deep_probe: bool

@@ -18,6 +18,7 @@ def build_contact_graph():
     graph.add_node("extract_contacts", nodes.extract_contacts_node)
     graph.add_node("score_contacts", nodes.score_contacts_node)
     graph.add_node("dedupe_contacts", nodes.dedupe_contacts_node)
+    graph.add_node("agentic_probe", nodes.agentic_probe_node)
     graph.add_node("finalise_success", nodes.finalise_success_node)
     graph.add_node("finalise_empty_or_deep_probe", nodes.finalise_empty_or_deep_probe_node)
 
@@ -33,6 +34,7 @@ def build_contact_graph():
         {
             "extract_contacts": "extract_contacts",
             "fetch_pages": "fetch_pages",
+            "agentic_probe": "agentic_probe",
             "finalise_success": "finalise_success",
             "finalise_empty_or_deep_probe": "finalise_empty_or_deep_probe",
         },
@@ -45,6 +47,17 @@ def build_contact_graph():
         {
             "finalise_success": "finalise_success",
             "fetch_pages": "fetch_pages",
+            "agentic_probe": "agentic_probe",
+            "finalise_empty_or_deep_probe": "finalise_empty_or_deep_probe",
+        },
+    )
+    graph.add_conditional_edges(
+        "agentic_probe",
+        routers.route_after_agentic_probe,
+        {
+            "score_contacts": "score_contacts",
+            "fetch_pages": "fetch_pages",
+            "finalise_success": "finalise_success",
             "finalise_empty_or_deep_probe": "finalise_empty_or_deep_probe",
         },
     )

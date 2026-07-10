@@ -6,23 +6,11 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urljoin
 from urllib.request import Request, urlopen
 
+from gc_lead_engine.locales import locale_pack_for_country
 from gc_lead_engine.models import AgentPolicy
 from gc_lead_engine.tools.discovery import score_candidate_url
 from gc_lead_engine.tools.http_headers import default_http_headers
 from gc_lead_engine.tools.url_utils import normalize_url, same_site
-
-CMS_SEARCH_TERMS = (
-    "international",
-    "internazionale",
-    "relazioni internazionali",
-    "rapporti internazionali",
-    "erasmus",
-    "mobility",
-    "mobilita",
-    "contatti",
-    "contacts",
-)
-
 
 def discover_cms_urls(
     site_url: str,
@@ -34,13 +22,14 @@ def discover_cms_urls(
     if not normalized_site or not policy.allow_http:
         return []
 
+    locale_pack = locale_pack_for_country(None, normalized_site)
     discovered: dict[str, float] = {}
-    for endpoint in _cms_endpoint_urls(normalized_site):
+    for endpoint in _cms_endpoint_urls(normalized_site, locale_pack.search_terms):
         for url in _read_cms_candidate_urls(endpoint, timeout=timeout):
             normalized = normalize_url(url, base_url=normalized_site)
             if not normalized or not same_site(normalized, normalized_site):
                 continue
-            score = score_candidate_url(normalized)
+            score = score_candidate_url(normalized, locale_pack=locale_pack)
             if score < 0.22:
                 continue
             discovered[normalized] = max(score, discovered.get(normalized, 0.0))
@@ -59,9 +48,9 @@ def discover_cms_urls(
     ]
 
 
-def _cms_endpoint_urls(site_url: str) -> list[str]:
+def _cms_endpoint_urls(site_url: str, search_terms: tuple[str, ...]) -> list[str]:
     urls: list[str] = []
-    for term in CMS_SEARCH_TERMS:
+    for term in search_terms:
         urls.append(
             urljoin(site_url, "/wp-json/wp/v2/search")
             + "?"
