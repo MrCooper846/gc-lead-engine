@@ -68,7 +68,7 @@ The public implementation is a contact-discovery and export tool, not a full CRM
 
 Use [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.13.15
 (the version used in CI) and the committed `uv.lock` for reproducible installs.
-Python 3.11–3.15 is covered by CI. For local development:
+Python 3.11â€“3.15 is covered by CI. For local development:
 
 ```bash
 uv sync --locked --python 3.15 --extra dev
@@ -161,7 +161,7 @@ uv run --locked --extra dev ruff format --check src tests
 uv run --locked --extra dev python -m compileall -q src tests
 ```
 
-GitHub Actions runs Ruff lint/format checks and the full suite on Python 3.11–3.15, plus a separate Chromium smoke test against a local fixture. Set `GC_LEAD_TEST_BROWSER=1` to opt into the browser test locally after installing the render extra and Chromium. Network-backed tests and paid LLM calls are not required for the suite. Architecture and current limitations are documented in `docs/current_architecture.md`.
+GitHub Actions runs Ruff lint/format checks and the full suite on Python 3.11â€“3.15, plus a separate Chromium smoke test against a local fixture. Set `GC_LEAD_TEST_BROWSER=1` to opt into the browser test locally after installing the render extra and Chromium. Network-backed tests and paid LLM calls are not required for the suite. Architecture and current limitations are documented in `docs/current_architecture.md`.
 
 ### Dependency maintenance
 
