@@ -27,7 +27,9 @@ class PersonBlock(BaseModel):
             raise ValueError("value must not be empty")
         return value
 
-    @field_validator("html_tag", "name", "role", "email", "phone", "department", "profile_url", mode="before")
+    @field_validator(
+        "html_tag", "name", "role", "email", "phone", "department", "profile_url", mode="before"
+    )
     @classmethod
     def blank_strings_become_none(cls, value: object) -> object:
         if isinstance(value, str):

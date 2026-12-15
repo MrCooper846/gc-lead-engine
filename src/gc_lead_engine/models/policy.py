@@ -46,7 +46,7 @@ class AgentPolicy(BaseModel):
     retry_dead_pages: bool = False
 
     @classmethod
-    def seed(cls) -> "AgentPolicy":
+    def seed(cls) -> AgentPolicy:
         return cls(
             mode=RunMode.SEED,
             max_pages=70,
@@ -61,7 +61,7 @@ class AgentPolicy(BaseModel):
         )
 
     @classmethod
-    def refresh(cls) -> "AgentPolicy":
+    def refresh(cls) -> AgentPolicy:
         return cls(
             mode=RunMode.REFRESH,
             max_pages=10,
@@ -75,7 +75,7 @@ class AgentPolicy(BaseModel):
         )
 
     @classmethod
-    def deep_probe(cls) -> "AgentPolicy":
+    def deep_probe(cls) -> AgentPolicy:
         return cls(
             mode=RunMode.DEEP_PROBE,
             max_pages=60,

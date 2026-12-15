@@ -10,8 +10,12 @@ def test_storage_claims_deep_probe_items_by_priority(tmp_path) -> None:
     storage = LocalStorage(tmp_path)
     storage.write_deep_probe_queue(
         [
-            DeepProbeQueueItem(institution_id="low", institution_name="Low", reason="x", priority=10),
-            DeepProbeQueueItem(institution_id="high", institution_name="High", reason="x", priority=90),
+            DeepProbeQueueItem(
+                institution_id="low", institution_name="Low", reason="x", priority=10
+            ),
+            DeepProbeQueueItem(
+                institution_id="high", institution_name="High", reason="x", priority=90
+            ),
         ]
     )
 

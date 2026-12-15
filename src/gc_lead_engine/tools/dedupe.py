@@ -11,7 +11,11 @@ def dedupe_contacts(contacts: list[Contact]) -> list[Contact]:
         key = _dedupe_key(contact)
         existing = by_key.get(key)
         by_key[key] = contact if existing is None else _merge(existing, contact)
-    return sorted(_merge_person_email_matches(list(by_key.values())), key=lambda item: item.confidence, reverse=True)
+    return sorted(
+        _merge_person_email_matches(list(by_key.values())),
+        key=lambda item: item.confidence,
+        reverse=True,
+    )
 
 
 def _dedupe_key(contact: Contact) -> str:
@@ -29,7 +33,9 @@ def _merge(left: Contact, right: Contact) -> Contact:
             "email": primary.email or secondary.email,
             "phone": primary.phone or secondary.phone,
             "department": primary.department or secondary.department,
-            "contact_type": primary.contact_type if primary.contact_type.value != "unknown" else secondary.contact_type,
+            "contact_type": primary.contact_type
+            if primary.contact_type.value != "unknown"
+            else secondary.contact_type,
             "status": primary.status,
             "confidence": max(primary.confidence, secondary.confidence),
             "score": max(primary.score or 0.0, secondary.score or 0.0) or None,
@@ -37,7 +43,9 @@ def _merge(left: Contact, right: Contact) -> Contact:
             "source_urls": _unique_strings([*primary.source_urls, *secondary.source_urls]),
             "evidence": _unique_evidence([*primary.evidence, *secondary.evidence]),
             "email_source": primary.email_source if primary.email else secondary.email_source,
-            "candidate_status": primary.candidate_status if primary.email else secondary.candidate_status,
+            "candidate_status": primary.candidate_status
+            if primary.email
+            else secondary.candidate_status,
             "cleanup_flags": _unique_strings([*primary.cleanup_flags, *secondary.cleanup_flags]),
             "notes": _unique_strings([*primary.notes, *secondary.notes]),
         }
@@ -77,7 +85,12 @@ def _looks_like_person_name(value: str | None) -> bool:
     text = str(value).strip()
     if _is_placeholder_contact_name(text):
         return False
-    return re.fullmatch(r"[A-Z][a-z]+(?:[-'][A-Z][a-z]+)?(?:\s+[A-Z][a-z]+(?:[-'][A-Z][a-z]+)?){1,3}", text) is not None
+    return (
+        re.fullmatch(
+            r"[A-Z][a-z]+(?:[-'][A-Z][a-z]+)?(?:\s+[A-Z][a-z]+(?:[-'][A-Z][a-z]+)?){1,3}", text
+        )
+        is not None
+    )
 
 
 def _merge_person_email_matches(contacts: list[Contact]) -> list[Contact]:

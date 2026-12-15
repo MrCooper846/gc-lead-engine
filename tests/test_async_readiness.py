@@ -86,10 +86,14 @@ def test_async_fetch_pages_node_fetches_batch_concurrently(monkeypatch) -> None:
     monkeypatch.setattr(nodes, "fetch_page", fake_fetch)
     state = nodes.initialise_run(
         {
-            "institution": Institution(id="inst-1", name="Example", homepage_url="https://example.ac.uk"),
+            "institution": Institution(
+                id="inst-1", name="Example", homepage_url="https://example.ac.uk"
+            ),
             "policy": AgentPolicy(max_concurrent_fetches=3, max_pages=3),
             "page_queue": [
-                CandidatePage(institution_id="inst-1", url=f"https://example.ac.uk/{index}", source="test")
+                CandidatePage(
+                    institution_id="inst-1", url=f"https://example.ac.uk/{index}", source="test"
+                )
                 for index in range(3)
             ],
         }
@@ -117,7 +121,9 @@ def test_seed_country_can_process_institutions_concurrently(monkeypatch, tmp_pat
     max_active = 0
     lock = asyncio.Lock()
 
-    monkeypatch.setattr(seed_module, "load_openalex_country", lambda country, limit=None: institutions)
+    monkeypatch.setattr(
+        seed_module, "load_openalex_country", lambda country, limit=None: institutions
+    )
 
     async def fake_run(institution, policy, runtime=None):
         nonlocal active, max_active

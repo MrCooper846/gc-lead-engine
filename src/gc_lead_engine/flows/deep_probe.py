@@ -79,7 +79,9 @@ def run_deep_probe_queue(
     return summary
 
 
-def _failed_deep_probe_result(institution: Institution, policy: AgentPolicy, exc: Exception) -> RunResult:
+def _failed_deep_probe_result(
+    institution: Institution, policy: AgentPolicy, exc: Exception
+) -> RunResult:
     now = utc_now()
     run_id = f"deep_probe_failed_{institution.id}_{int(now.timestamp())}"
     return RunResult(

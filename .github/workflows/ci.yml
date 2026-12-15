@@ -4,19 +4,40 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
+          version: "0.13.15"
           python-version: ${{ matrix.python-version }}
-          cache: pip
-      - run: python -m pip install --upgrade pip
-      - run: python -m pip install -e '.[dev]'
-      - run: python -m ruff check src tests
-      - run: python -m pytest -q
+          enable-cache: true
+      - run: uv sync --locked --extra dev
+      - run: uv run --locked --extra dev ruff check src tests
+      - run: uv run --locked --extra dev ruff format --check src tests
+      - run: uv run --locked --extra dev pytest -q
+      - run: uv run --locked --extra dev python -m compileall -q src tests
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.15"
+          python-version: "3.15"
+          enable-cache: true
+      - run: uv sync --locked --extra dev --extra render
+      - run: uv run --locked --extra dev --extra render playwright install --with-deps chromium
+      - run: uv run --locked --extra dev --extra render pytest -q tests/test_browser_smoke.py
+        env:
+          GC_LEAD_TEST_BROWSER: "1"

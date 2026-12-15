@@ -156,7 +156,10 @@ def test_local_storage_writes_run_checkpoints_and_in_progress_markers(tmp_path) 
 
     marker_path = storage.write_deep_probe_in_progress(item)
     assert marker_path.exists()
-    assert json.loads(marker_path.read_text(encoding="utf-8"))["item"]["institution_name"] == "Example University"
+    assert (
+        json.loads(marker_path.read_text(encoding="utf-8"))["item"]["institution_name"]
+        == "Example University"
+    )
 
     checkpoint_path = storage.write_run_checkpoint(
         {

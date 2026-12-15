@@ -9,8 +9,7 @@ from gc_lead_engine.tools.csv_loader import load_institutions_csv
 def test_load_institutions_csv_accepts_common_headers(tmp_path) -> None:
     path = tmp_path / "institutions.csv"
     path.write_text(
-        "institution_name,website,country_code\n"
-        "Example University,https://example.ac.uk,gb\n",
+        "institution_name,website,country_code\nExample University,https://example.ac.uk,gb\n",
         encoding="utf-8",
     )
 
@@ -26,9 +25,7 @@ def test_load_institutions_csv_accepts_common_headers(tmp_path) -> None:
 def test_load_institutions_csv_respects_limit(tmp_path) -> None:
     path = tmp_path / "institutions.csv"
     path.write_text(
-        "name,homepage\n"
-        "One,https://one.ac.uk\n"
-        "Two,https://two.ac.uk\n",
+        "name,homepage\nOne,https://one.ac.uk\nTwo,https://two.ac.uk\n",
         encoding="utf-8",
     )
 

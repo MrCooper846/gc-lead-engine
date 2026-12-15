@@ -4,7 +4,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from gc_lead_engine.graph.runner import run_single_institution
-from gc_lead_engine.models import AgentPolicy, FailureRecord, FailureType, Institution, RunMode, RunResult
+from gc_lead_engine.models import (
+    AgentPolicy,
+    FailureRecord,
+    FailureType,
+    Institution,
+    RunMode,
+    RunResult,
+)
 from gc_lead_engine.models.time import utc_now
 from gc_lead_engine.runtime import RuntimeContext
 from gc_lead_engine.storage import LocalStorage, StoredRunPaths
@@ -75,7 +82,9 @@ def refresh_from_csv(
     return summary
 
 
-def _failed_refresh_result(institution: Institution, policy: AgentPolicy, exc: Exception) -> RunResult:
+def _failed_refresh_result(
+    institution: Institution, policy: AgentPolicy, exc: Exception
+) -> RunResult:
     now = utc_now()
     run_id = f"refresh_failed_{institution.id}_{int(now.timestamp())}"
     return RunResult(

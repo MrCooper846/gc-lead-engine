@@ -37,7 +37,9 @@ def test_route_after_batch_fetches_more_pages_when_contacts_insufficient() -> No
         "policy": AgentPolicy(stop_after_contacts=2),
         "approved_contacts": [Contact(institution_id="inst-1", email="a@example.ac.uk")],
         "page_queue": [
-            CandidatePage(institution_id="inst-1", url="https://example.ac.uk/contact", source="test")
+            CandidatePage(
+                institution_id="inst-1", url="https://example.ac.uk/contact", source="test"
+            )
         ],
     }
 
@@ -68,7 +70,9 @@ def test_route_after_batch_deep_probe_stops_at_five_email_contacts_even_with_que
     assert route_after_batch(state) == "finalise_success"
 
 
-def test_route_after_batch_deep_probe_stops_when_llm_budget_spent_with_three_email_contacts() -> None:
+def test_route_after_batch_deep_probe_stops_when_llm_budget_spent_with_three_email_contacts() -> (
+    None
+):
     policy = AgentPolicy.deep_probe()
     state = {
         "policy": policy,
@@ -76,7 +80,9 @@ def test_route_after_batch_deep_probe_stops_when_llm_budget_spent_with_three_ema
             Contact(institution_id="inst-1", email=f"contact{index}@example.ac.uk")
             for index in range(3)
         ],
-        "llm_extraction_audits": [_llm_audit(index) for index in range(policy.llm_max_pages_per_run)],
+        "llm_extraction_audits": [
+            _llm_audit(index) for index in range(policy.llm_max_pages_per_run)
+        ],
         "page_queue": [
             CandidatePage(institution_id="inst-1", url="https://example.ac.uk/more", source="test")
         ],
@@ -97,7 +103,9 @@ def test_route_after_batch_deep_probe_stops_when_llm_budget_spent_with_few_email
                 score_reason="has_email, generic_international",
             )
         ],
-        "llm_extraction_audits": [_llm_audit(index) for index in range(policy.llm_max_pages_per_run)],
+        "llm_extraction_audits": [
+            _llm_audit(index) for index in range(policy.llm_max_pages_per_run)
+        ],
         "page_queue": [
             CandidatePage(institution_id="inst-1", url="https://example.ac.uk/more", source="test")
         ],
@@ -106,12 +114,16 @@ def test_route_after_batch_deep_probe_stops_when_llm_budget_spent_with_few_email
     assert route_after_batch(state) == "finalise_success"
 
 
-def test_route_after_batch_deep_probe_finalises_empty_when_llm_budget_spent_without_contacts() -> None:
+def test_route_after_batch_deep_probe_finalises_empty_when_llm_budget_spent_without_contacts() -> (
+    None
+):
     policy = AgentPolicy.deep_probe()
     state = {
         "policy": policy,
         "approved_contacts": [],
-        "llm_extraction_audits": [_llm_audit(index) for index in range(policy.llm_max_pages_per_run)],
+        "llm_extraction_audits": [
+            _llm_audit(index) for index in range(policy.llm_max_pages_per_run)
+        ],
         "page_queue": [
             CandidatePage(institution_id="inst-1", url="https://example.ac.uk/more", source="test")
         ],
@@ -175,7 +187,9 @@ def test_route_after_batch_deep_probe_stops_at_three_strong_email_contacts() -> 
             )
             for index in range(3)
         ],
-        "llm_extraction_audits": [_llm_audit(index) for index in range(policy.llm_max_pages_per_run - 1)],
+        "llm_extraction_audits": [
+            _llm_audit(index) for index in range(policy.llm_max_pages_per_run - 1)
+        ],
         "page_queue": [
             CandidatePage(institution_id="inst-1", url="https://example.ac.uk/more", source="test")
         ],
@@ -184,7 +198,9 @@ def test_route_after_batch_deep_probe_stops_at_three_strong_email_contacts() -> 
     assert route_after_batch(state) == "finalise_success"
 
 
-def test_route_after_batch_deep_probe_keeps_fetching_before_llm_budget_is_spent_for_weaker_contacts() -> None:
+def test_route_after_batch_deep_probe_keeps_fetching_before_llm_budget_is_spent_for_weaker_contacts() -> (
+    None
+):
     policy = AgentPolicy.deep_probe()
     state = {
         "policy": policy,
@@ -197,7 +213,9 @@ def test_route_after_batch_deep_probe_keeps_fetching_before_llm_budget_is_spent_
             )
             for index in range(3)
         ],
-        "llm_extraction_audits": [_llm_audit(index) for index in range(policy.llm_max_pages_per_run - 1)],
+        "llm_extraction_audits": [
+            _llm_audit(index) for index in range(policy.llm_max_pages_per_run - 1)
+        ],
         "page_queue": [
             CandidatePage(institution_id="inst-1", url="https://example.ac.uk/more", source="test")
         ],
@@ -210,10 +228,16 @@ def test_route_after_batch_ignores_emailless_contacts_for_stop_limit() -> None:
     state = {
         "policy": AgentPolicy(stop_after_contacts=1),
         "approved_contacts": [
-            Contact(institution_id="inst-1", name="Alex Example", role="International Partnerships Director")
+            Contact(
+                institution_id="inst-1",
+                name="Alex Example",
+                role="International Partnerships Director",
+            )
         ],
         "page_queue": [
-            CandidatePage(institution_id="inst-1", url="https://example.ac.uk/contact", source="test")
+            CandidatePage(
+                institution_id="inst-1", url="https://example.ac.uk/contact", source="test"
+            )
         ],
     }
 
@@ -234,7 +258,11 @@ def test_route_after_batch_does_not_finalise_success_with_only_emailless_contact
     state = {
         "policy": AgentPolicy(stop_after_contacts=2),
         "approved_contacts": [
-            Contact(institution_id="inst-1", name="Alex Example", role="International Partnerships Director")
+            Contact(
+                institution_id="inst-1",
+                name="Alex Example",
+                role="International Partnerships Director",
+            )
         ],
         "page_queue": [],
     }
@@ -243,7 +271,10 @@ def test_route_after_batch_does_not_finalise_success_with_only_emailless_contact
 
 
 def test_route_after_batch_finalises_empty_when_no_pages_or_contacts() -> None:
-    assert route_after_batch({"page_queue": [], "pages_to_extract": []}) == "finalise_empty_or_deep_probe"
+    assert (
+        route_after_batch({"page_queue": [], "pages_to_extract": []})
+        == "finalise_empty_or_deep_probe"
+    )
 
 
 def test_dedupe_contacts_node_preserves_email_contacts_before_emailless_leads() -> None:

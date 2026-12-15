@@ -105,7 +105,10 @@ def score_contacts(
     rejected: list[Contact] = []
     for contact in contacts:
         scored = score_contact(institution, contact, policy)
-        if scored.confidence >= policy.min_contact_confidence and scored.status != ContactStatus.REJECTED:
+        if (
+            scored.confidence >= policy.min_contact_confidence
+            and scored.status != ContactStatus.REJECTED
+        ):
             approved.append(scored)
         else:
             rejected.append(scored)
@@ -113,7 +116,9 @@ def score_contacts(
 
 
 def rank_contacts_for_output(institution: Institution, contacts: list[Contact]) -> list[Contact]:
-    return sorted(contacts, key=lambda contact: _output_rank_key(institution, contact), reverse=True)
+    return sorted(
+        contacts, key=lambda contact: _output_rank_key(institution, contact), reverse=True
+    )
 
 
 def score_contact(institution: Institution, contact: Contact, policy: AgentPolicy) -> Contact:
@@ -193,7 +198,9 @@ def score_contact(institution: Institution, contact: Contact, policy: AgentPolic
         reasons.append("senior_role")
 
     if "generic_inbox" in contact.cleanup_flags:
-        if official_recruitment_listing or _has_relevant_scope(role_scope, evidence_scope, localpart, locale_pack):
+        if official_recruitment_listing or _has_relevant_scope(
+            role_scope, evidence_scope, localpart, locale_pack
+        ):
             score -= 0.03
             reasons.append("scoped_generic_inbox")
         else:
@@ -218,7 +225,9 @@ def score_contact(institution: Institution, contact: Contact, policy: AgentPolic
             reasons.append("weak_regex_only")
 
     if contact.email and institution.homepage_url:
-        if _email_domain_matches_homepage(contact.email, institution.homepage_url, institution=institution):
+        if _email_domain_matches_homepage(
+            contact.email, institution.homepage_url, institution=institution
+        ):
             score += 0.05
             reasons.append("domain_match")
         else:
@@ -237,9 +246,7 @@ def score_contact(institution: Institution, contact: Contact, policy: AgentPolic
         not official_recruitment_listing
         and not official_internal_context
         and any(term in scoped_text for term in NEGATIVE_TERMS)
-        and not _has_strong_positive(
-        scoped_text, locale_pack
-        )
+        and not _has_strong_positive(scoped_text, locale_pack)
     ):
         score -= 0.35
         reasons.append("negative_signal")
@@ -256,8 +263,10 @@ def score_contact(institution: Institution, contact: Contact, policy: AgentPolic
         score -= 0.20
         reasons.append("weak_document_context")
 
-    if not official_recruitment_listing and not official_internal_context and not _has_relevant_scope(
-        role_scope, evidence_scope, localpart, locale_pack
+    if (
+        not official_recruitment_listing
+        and not official_internal_context
+        and not _has_relevant_scope(role_scope, evidence_scope, localpart, locale_pack)
     ):
         score -= 0.25
         reasons.append("insufficient_relevant_scope")
@@ -271,7 +280,9 @@ def score_contact(institution: Institution, contact: Contact, policy: AgentPolic
     else:
         status = ContactStatus.REJECTED
 
-    return _scored_copy(contact, confidence=score, contact_type=contact_type, status=status, reasons=reasons)
+    return _scored_copy(
+        contact, confidence=score, contact_type=contact_type, status=status, reasons=reasons
+    )
 
 
 def classify_contact_type(
@@ -351,7 +362,9 @@ def _hard_reject_reason(
         return "irrelevant_project_contact"
     if _is_research_admin_or_centre_contact(contact, role_scope, evidence_scope):
         return "irrelevant_research_contact"
-    if _is_research_or_graduate_school_service_mailbox(contact, role_scope, evidence_scope, localpart):
+    if _is_research_or_graduate_school_service_mailbox(
+        contact, role_scope, evidence_scope, localpart
+    ):
         return "irrelevant_research_contact"
     if _is_academic_school_service_mailbox(contact, evidence_scope, localpart):
         return "academic_school_service_mailbox"
@@ -397,15 +410,19 @@ def _hard_reject_reason(
         return "machine_generated_mailbox"
     if _is_auth_shell_source(contact):
         return "auth_shell_page"
-    if _is_certified_email_address(contact.email) and not _has_relevant_mailbox(localpart, locale_pack):
+    if _is_certified_email_address(contact.email) and not _has_relevant_mailbox(
+        localpart, locale_pack
+    ):
         return "certified_generic_mailbox"
-    if _is_document_source(contact) and not _email_domain_matches_any_source(contact.email, contact):
+    if _is_document_source(contact) and not _email_domain_matches_any_source(
+        contact.email, contact
+    ):
         return "external_document_contact"
     hard_negative_localparts = (
         *BASE_HARD_NEGATIVE_LOCALPART_TERMS,
         *locale_pack.hard_negative_localpart_terms,
     )
-    if any(term in localpart for term in {"library", "libraryandlearning", "learning"}):
+    if any(term in localpart for term in ("library", "libraryandlearning", "learning")):
         return "irrelevant_mailbox"
     if (
         any(term in localpart for term in hard_negative_localparts)
@@ -529,7 +546,11 @@ def _name_looks_like_malformed_extraction(name: str) -> bool:
 def _is_hr_service_contact(contact: Contact, role_scope: str, evidence_scope: str) -> bool:
     urls = " ".join([*contact.source_urls, *(item.source_url for item in contact.evidence)]).lower()
     scoped_text = f"{role_scope} {evidence_scope}"
-    if "/hr/" not in urls and "human resources" not in scoped_text and "hr assistant" not in scoped_text:
+    if (
+        "/hr/" not in urls
+        and "human resources" not in scoped_text
+        and "hr assistant" not in scoped_text
+    ):
         return False
     return not any(
         term in scoped_text
@@ -566,7 +587,9 @@ def _is_generic_executive_without_email(contact: Contact, role_scope: str) -> bo
     }
 
 
-def _is_project_academic_without_email(contact: Contact, role_scope: str, evidence_scope: str) -> bool:
+def _is_project_academic_without_email(
+    contact: Contact, role_scope: str, evidence_scope: str
+) -> bool:
     if not contact.name or contact.email or not contact.role:
         return False
     scoped_text = f"{role_scope} {evidence_scope}"
@@ -595,12 +618,17 @@ def _is_project_academic_without_email(contact: Contact, role_scope: str, eviden
     )
 
 
-def _is_external_partner_person_without_email(contact: Contact, role_scope: str, evidence_scope: str) -> bool:
+def _is_external_partner_person_without_email(
+    contact: Contact, role_scope: str, evidence_scope: str
+) -> bool:
     if not contact.name or contact.email or not contact.role:
         return False
     urls = " ".join([*contact.source_urls, *(item.source_url for item in contact.evidence)]).lower()
     scoped_text = f"{role_scope} {evidence_scope} {_contact_haystack(contact)}"
-    if not any(term in urls for term in ("/international/our-partnerships", "/partnerships/our-global-network")):
+    if not any(
+        term in urls
+        for term in ("/international/our-partnerships", "/partnerships/our-global-network")
+    ):
         return False
     if any(
         term in scoped_text
@@ -659,7 +687,9 @@ def _is_executive_education_story_person_without_email(
     )
 
 
-def _is_non_person_emailless_contact(contact: Contact, role_scope: str, evidence_scope: str) -> bool:
+def _is_non_person_emailless_contact(
+    contact: Contact, role_scope: str, evidence_scope: str
+) -> bool:
     if contact.email or not contact.name:
         return False
     name = contact.name.strip().lower()
@@ -722,7 +752,9 @@ def _is_historical_project_contact(contact: Contact, role_scope: str, evidence_s
     )
 
 
-def _is_research_admin_or_centre_contact(contact: Contact, role_scope: str, evidence_scope: str) -> bool:
+def _is_research_admin_or_centre_contact(
+    contact: Contact, role_scope: str, evidence_scope: str
+) -> bool:
     scoped_text = f"{role_scope} {evidence_scope} {_contact_haystack(contact)}"
     urls = " ".join([*contact.source_urls, *(item.source_url for item in contact.evidence)]).lower()
     if any(
@@ -781,7 +813,9 @@ def _is_research_or_graduate_school_service_mailbox(
     ) and not _has_relevant_mailbox(localpart, all_locale_pack())
 
 
-def _is_academic_school_service_mailbox(contact: Contact, evidence_scope: str, localpart: str) -> bool:
+def _is_academic_school_service_mailbox(
+    contact: Contact, evidence_scope: str, localpart: str
+) -> bool:
     compact = re.sub(r"[^a-z0-9]+", "", localpart.lower())
     if compact not in {
         "csad",
@@ -844,7 +878,9 @@ def _is_unapproved_relevant_alternate_domain_contact(
 ) -> bool:
     if official_recruitment_listing or not contact.email or not institution.homepage_url:
         return False
-    if _email_domain_matches_homepage(contact.email, institution.homepage_url, institution=institution):
+    if _email_domain_matches_homepage(
+        contact.email, institution.homepage_url, institution=institution
+    ):
         return False
     if not contact.evidence and not contact.source_urls:
         return False
@@ -904,7 +940,9 @@ def _is_academic_quality_governance_contact(
     evidence_scope: str,
 ) -> bool:
     compact = re.sub(r"[^a-z0-9]+", "", localpart.lower())
-    if not any(term in compact for term in ("qualitypolicy", "qualitygovernance", "policygovernance")):
+    if not any(
+        term in compact for term in ("qualitypolicy", "qualitygovernance", "policygovernance")
+    ):
         return False
     urls = " ".join([*contact.source_urls, *(item.source_url for item in contact.evidence)]).lower()
     scoped_text = f"{evidence_scope} {_contact_haystack(contact)}"
@@ -1016,7 +1054,9 @@ def _is_international_agent_contact(
     evidence_scope: str,
 ) -> bool:
     urls = " ".join([*contact.source_urls, *(item.source_url for item in contact.evidence)]).lower()
-    has_agent_hub_path = any(term in urls for term in ("/international/agent-hub", "/international/international-agents"))
+    has_agent_hub_path = any(
+        term in urls for term in ("/international/agent-hub", "/international/international-agents")
+    )
     has_agents_path = "/international/agents" in urls
     if not has_agent_hub_path and not has_agents_path:
         return False
@@ -1068,7 +1108,9 @@ def _is_business_school_academic_profile_contact(
         )
     ):
         return False
-    return any(term in scoped_text for term in ("professor", "associate professor", "reader", "lecturer"))
+    return any(
+        term in scoped_text for term in ("professor", "associate professor", "reader", "lecturer")
+    )
 
 
 def _is_irrelevant_academic_profile_contact(
@@ -1109,9 +1151,7 @@ def _is_irrelevant_academic_profile_contact(
 
 def _is_public_relations_mailbox(localpart: str) -> bool:
     compact = re.sub(r"[^a-z0-9]+", "", localpart.lower())
-    return compact in {"pr", "publicrelations"} or (
-        len(compact) > 4 and compact.endswith("pr")
-    )
+    return compact in {"pr", "publicrelations"} or (len(compact) > 4 and compact.endswith("pr"))
 
 
 def _is_page_not_found_source(contact: Contact) -> bool:
@@ -1119,12 +1159,14 @@ def _is_page_not_found_source(contact: Contact) -> bool:
     return "page%20not%20found" in urls or "page not found" in urls
 
 
-def _is_search_result_source_contact(contact: Contact, role_scope: str, evidence_scope: str) -> bool:
+def _is_search_result_source_contact(
+    contact: Contact, role_scope: str, evidence_scope: str
+) -> bool:
     urls = " ".join([*contact.source_urls, *(item.source_url for item in contact.evidence)]).lower()
     if "/search?" not in urls and "funnelback" not in urls:
         return False
     scoped_text = f"{role_scope} {evidence_scope} {_contact_haystack(contact)}"
-    if any(
+    return not any(
         term in scoped_text
         for term in (
             "international partnerships manager",
@@ -1132,9 +1174,7 @@ def _is_search_result_source_contact(contact: Contact, role_scope: str, evidence
             "international office",
             "study abroad",
         )
-    ):
-        return False
-    return True
+    )
 
 
 def _is_short_unscoped_mailbox(
@@ -1151,9 +1191,7 @@ def _is_short_unscoped_mailbox(
         return False
     if _is_document_source(contact):
         return False
-    if _has_contact_directory_source(contact):
-        return False
-    return True
+    return not _has_contact_directory_source(contact)
 
 
 def _is_machine_generated_localpart(localpart: str) -> bool:
@@ -1246,12 +1284,15 @@ def _email_domain_matches_any_source(email: str, contact: Contact) -> bool:
 def _is_official_internal_context(institution: Institution, contact: Contact) -> bool:
     if not contact.email or not institution.homepage_url:
         return False
-    if not _email_domain_matches_homepage(contact.email, institution.homepage_url, institution=institution):
+    if not _email_domain_matches_homepage(
+        contact.email, institution.homepage_url, institution=institution
+    ):
         return False
     urls = [*contact.source_urls, *(item.source_url for item in contact.evidence)]
     institution_root = site_root(institution.homepage_url)
     if not institution_root or not any(
-        _looks_like_official_source_root(site_root(url), institution_root, institution.name) for url in urls
+        _looks_like_official_source_root(site_root(url), institution_root, institution.name)
+        for url in urls
     ):
         return False
     return any(_looks_like_internal_relevant_page(url) for url in urls)
@@ -1266,18 +1307,24 @@ def _is_official_external_recruitment_listing(
 ) -> bool:
     if not contact.email or not institution.homepage_url:
         return False
-    if _email_domain_matches_homepage(contact.email, institution.homepage_url, institution=institution):
+    if _email_domain_matches_homepage(
+        contact.email, institution.homepage_url, institution=institution
+    ):
         return False
     urls = [*contact.source_urls, *(item.source_url for item in contact.evidence)]
     institution_root = site_root(institution.homepage_url)
     if not institution_root or not any(
-        _looks_like_official_source_root(site_root(url), institution_root, institution.name) for url in urls
+        _looks_like_official_source_root(site_root(url), institution_root, institution.name)
+        for url in urls
     ):
         return False
-    if not contact.phone and not any(item.evidence_type.value == "mailto" for item in contact.evidence):
+    if not contact.phone and not any(
+        item.evidence_type.value == "mailto" for item in contact.evidence
+    ):
         return False
     official_country_page = any(
-        _looks_like_country_representative_page(url) for url in [*contact.source_urls, *(item.source_url for item in contact.evidence)]
+        _looks_like_country_representative_page(url)
+        for url in [*contact.source_urls, *(item.source_url for item in contact.evidence)]
     )
     if official_country_page:
         return True
@@ -1315,7 +1362,9 @@ def _is_official_external_recruitment_listing(
     )
 
 
-def _looks_like_official_source_root(source_root: str, institution_root: str, institution_name: str) -> bool:
+def _looks_like_official_source_root(
+    source_root: str, institution_root: str, institution_name: str
+) -> bool:
     if not source_root:
         return False
     if source_root == institution_root:
@@ -1418,7 +1467,9 @@ def _looks_like_document_url(url: str) -> bool:
     return lowered.endswith((".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx"))
 
 
-def _output_rank_key(institution: Institution, contact: Contact) -> tuple[float, float, float, float, float, float]:
+def _output_rank_key(
+    institution: Institution, contact: Contact
+) -> tuple[float, float, float, float, float, float]:
     locale_pack = locale_pack_for_institution(institution)
     role_scope = _role_scope_text(contact)
     localpart = contact.email.split("@", 1)[0].lower() if contact.email else ""
@@ -1426,7 +1477,9 @@ def _output_rank_key(institution: Institution, contact: Contact) -> tuple[float,
         1.0
         if contact.email
         and institution.homepage_url
-        and _email_domain_matches_homepage(contact.email, institution.homepage_url, institution=institution)
+        and _email_domain_matches_homepage(
+            contact.email, institution.homepage_url, institution=institution
+        )
         else 0.0
     )
     relevance = 1.0 if _has_role_or_mailbox_relevance(role_scope, localpart, locale_pack) else 0.0

@@ -53,7 +53,7 @@ This is a simplified workflow, not an exact call graph. Normal single-institutio
 After installing the development dependencies below, run:
 
 ```bash
-.venv/bin/python -m pytest -q tests/test_langgraph_builder.py::test_langgraph_runner_success_path_with_mocked_tools tests/test_agentic_probe.py tests/test_odoo_staging_exporter.py
+uv run --locked --extra dev pytest -q tests/test_langgraph_builder.py::test_langgraph_runner_success_path_with_mocked_tools tests/test_agentic_probe.py tests/test_odoo_staging_exporter.py
 ```
 
 The first test uses a synthetic university and mocked discovery, fetching and extraction; it checks that the real compiled graph returns a contact and finishes on the success node. The other suites exercise the agentic path and staging export. These are existing tests, not a live-site performance benchmark. No real prospect data or paid model calls are needed for these examples.
@@ -66,26 +66,31 @@ The public implementation is a contact-discovery and export tool, not a full CRM
 
 ## Install
 
-Use the repository virtual environment; do not rely on global Python.
+Use [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.13.15
+(the version used in CI) and the committed `uv.lock` for reproducible installs.
+Python 3.11–3.15 is covered by CI. For local development:
 
 ```bash
-python3.11 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install -e '.[dev]'
+uv sync --locked --python 3.15 --extra dev
+uv run --locked --extra dev gc-lead --help
 ```
 
-For browser-rendered fallback:
+These commands work on Windows, macOS, and Linux without activating the virtual
+environment. Existing pip-based installs remain supported with
+`python -m pip install -e '.[dev]'`, but resolve dependency versions afresh.
+
+For browser-rendered fallback, retain the render extra on subsequent uv commands:
 
 ```bash
-.venv/bin/python -m pip install -e '.[render]'
-.venv/bin/playwright install chromium
+uv sync --locked --extra dev --extra render
+uv run --locked --extra dev --extra render playwright install chromium
 ```
 
 Playwright is optional. HTTP fetching remains available without it, and a missing browser is recorded as a fetch failure rather than silently ignored.
 
 ## Configuration
 
-No environment variable is required for deterministic extraction. LLM extraction is enabled only when a key is present. Copy `.env.example` for reference, but note that the application reads process environment variables directly; it does not automatically load `.env`.
+No environment variable is required for deterministic extraction. LLM extraction is enabled only when a key is present. Copy `.env.example` for reference. The LLM helpers check process environment variables first, then `.env` files in the working directory and its parents. File values are cached for the process lifetime; restart after editing them.
 
 - `GC_LEAD_LLM_API_KEY` (fallback: `OPENAI_API_KEY`)
 - `GC_LEAD_LLM_MODEL` (fallback: `OPENAI_MODEL`, then the policy default)
@@ -96,15 +101,15 @@ Keep `.env`, credentials, API responses, and local run data out of Git. The igno
 
 ## CLI
 
-Use `.venv/bin/gc-lead` (or `.venv/bin/python -m gc_lead_engine`):
+Use `uv run --locked --extra dev gc-lead` (add `--extra render` before `gc-lead` when using Playwright):
 
 ```bash
-.venv/bin/gc-lead --help
-.venv/bin/gc-lead single --name "University of Example" --homepage https://example.edu --output-dir ./work
-.venv/bin/gc-lead seed --country GB --limit 10 --concurrency 3 --output-dir ./work
-.venv/bin/gc-lead refresh --input institutions.csv --limit 10 --output-dir ./work
-.venv/bin/gc-lead deep-probe --limit 10 --output-dir ./work
-.venv/bin/gc-lead export --run-id RUN_ID --format odoo-staging --output-dir ./work --destination ./exports
+uv run --locked --extra dev gc-lead --help
+uv run --locked --extra dev gc-lead single --name "University of Example" --homepage https://example.edu --output-dir ./work
+uv run --locked --extra dev gc-lead seed --country GB --limit 10 --concurrency 3 --output-dir ./work
+uv run --locked --extra dev gc-lead refresh --input institutions.csv --limit 10 --output-dir ./work
+uv run --locked --extra dev gc-lead deep-probe --limit 10 --output-dir ./work
+uv run --locked --extra dev gc-lead export --run-id RUN_ID --format odoo-staging --output-dir ./work --destination ./exports
 ```
 
 Refresh input uses the institution CSV loader; expected fields and aliases are covered by `tests/test_csv_loader.py`. Seed currently loads institutions from OpenAlex. Weak seed/single results enter `.storage/deep_probe_queue.jsonl`; deep probe claims that queue, writes in-progress markers, enables checkpoints, and requeues results that still need deeper work. Refresh uses earlier failures from aggregate traces to avoid repeating known-dead pages.
@@ -150,9 +155,33 @@ Exports support `csv`, `json`, `crm`, `odoo-staging`, and `extraction-diagnostic
 ## Development and verification
 
 ```bash
-.venv/bin/python -m pytest -q
-.venv/bin/python -m ruff check src tests
-.venv/bin/python -m compileall -q src tests
+uv run --locked --extra dev pytest -q
+uv run --locked --extra dev ruff check src tests
+uv run --locked --extra dev ruff format --check src tests
+uv run --locked --extra dev python -m compileall -q src tests
 ```
 
-GitHub Actions runs Ruff and the full suite on Python 3.11 and 3.12. Network-backed tests and paid LLM calls are not required for the suite. Architecture and current limitations are documented in `docs/current_architecture.md`.
+GitHub Actions runs Ruff lint/format checks and the full suite on Python 3.11–3.15, plus a separate Chromium smoke test against a local fixture. Set `GC_LEAD_TEST_BROWSER=1` to opt into the browser test locally after installing the render extra and Chromium. Network-backed tests and paid LLM calls are not required for the suite. Architecture and current limitations are documented in `docs/current_architecture.md`.
+
+### Dependency maintenance
+
+Ruff is pinned to 0.17.7 and uses its current default rule set. Lint findings are
+fixed in the code, including modern `Annotated` CLI options; no blanket rule
+suppression is configured. When upgrading Ruff, update both the dependency and
+`required-version`, review the rule changes, and run lint and format checks.
+
+Upgrade dependencies deliberately rather than during every CI run:
+
+```bash
+uv lock --upgrade
+uv sync --locked --extra dev --extra render
+uv run --locked --extra dev --extra render pytest -q
+uv run --locked --extra dev ruff check src tests
+uv run --locked --extra dev ruff format --check src tests
+```
+
+Commit `pyproject.toml` and `uv.lock` together when constraints change. Use
+`uv lock --upgrade-package NAME` for a targeted update. CI rejects a stale lockfile.
+The SDK compatibility test exercises the real OpenAI client with a mock HTTP
+transport; it does not use credentials or make paid model calls. Live provider
+behavior still requires a separately configured integration run.

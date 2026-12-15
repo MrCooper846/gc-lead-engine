@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from email.message import Message
+from typing import Self
 from urllib.error import HTTPError
 
 import pytest
@@ -15,7 +16,7 @@ class FakeTextResponse:
         self.headers = Message()
         self.headers["content-type"] = "application/xml; charset=utf-8"
 
-    def __enter__(self) -> "FakeTextResponse":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *args: object) -> None:

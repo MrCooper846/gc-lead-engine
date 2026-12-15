@@ -23,12 +23,20 @@ def test_seed_country_runs_and_persists_institutions(monkeypatch, tmp_path) -> N
         ),
     ]
 
-    monkeypatch.setattr(seed_module, "load_openalex_country", lambda country, limit=None: institutions)
+    monkeypatch.setattr(
+        seed_module, "load_openalex_country", lambda country, limit=None: institutions
+    )
 
     def fake_run(institution, policy, runtime=None):
         now = utc_now()
         contacts = (
-            [Contact(institution_id=institution.id, email=f"hello@{institution.id.lower()}.ac.uk", confidence=0.8)]
+            [
+                Contact(
+                    institution_id=institution.id,
+                    email=f"hello@{institution.id.lower()}.ac.uk",
+                    confidence=0.8,
+                )
+            ]
             if institution.id == "I1"
             else []
         )
@@ -69,7 +77,9 @@ def test_seed_country_captures_failed_institution(monkeypatch, tmp_path) -> None
             source=TargetSource.OPENALEX,
         )
     ]
-    monkeypatch.setattr(seed_module, "load_openalex_country", lambda country, limit=None: institutions)
+    monkeypatch.setattr(
+        seed_module, "load_openalex_country", lambda country, limit=None: institutions
+    )
     monkeypatch.setattr(
         seed_module,
         "run_single_institution",

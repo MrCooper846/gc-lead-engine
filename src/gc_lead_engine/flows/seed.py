@@ -1,13 +1,21 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
 
 from gc_lead_engine.graph.runner import arun_single_institution, run_single_institution
-from gc_lead_engine.models import AgentPolicy, FailureType, FailureRecord, Institution, RunMode, RunResult
+from gc_lead_engine.models import (
+    AgentPolicy,
+    FailureRecord,
+    FailureType,
+    Institution,
+    RunMode,
+    RunResult,
+)
 from gc_lead_engine.models.time import utc_now
 from gc_lead_engine.runtime import RuntimeContext
 from gc_lead_engine.storage import LocalStorage, StoredRunPaths
@@ -118,6 +126,7 @@ async def aseed_country(
                 result = await arun_single_institution(institution, policy, runtime=runtime)
                 return institution, result, None
             except Exception as exc:
+                logging.getLogger(__name__).exception("Institution seed run failed")
                 return institution, _failed_seed_result(institution, policy, exc), exc
 
     tasks = [asyncio.create_task(run_one(institution)) for institution in institutions]

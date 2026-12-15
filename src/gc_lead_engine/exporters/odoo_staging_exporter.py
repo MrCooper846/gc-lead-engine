@@ -109,12 +109,6 @@ def _source_text(contact: Contact, evidence: ContactEvidence | None) -> str:
 
 
 def _default_batch_name(result: RunResult) -> str:
-    normalized_name = "".join(
-        ch.lower() if ch.isalnum() else "-" for ch in result.institution_name
-    )
-    institution_slug = "-".join(
-        part
-        for part in normalized_name.split("-")
-        if part
-    )
+    normalized_name = "".join(ch.lower() if ch.isalnum() else "-" for ch in result.institution_name)
+    institution_slug = "-".join(part for part in normalized_name.split("-") if part)
     return f"{result.run_id}-{institution_slug}" if institution_slug else result.run_id

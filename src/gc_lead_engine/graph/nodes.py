@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import asyncio
-from concurrent.futures import ThreadPoolExecutor
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from inspect import Parameter, signature
 from urllib.parse import quote_plus, urlparse, urlunparse
@@ -24,8 +24,8 @@ from gc_lead_engine.models import (
 from gc_lead_engine.models.time import utc_now
 from gc_lead_engine.tools import (
     dedupe_contacts,
-    discover_cms_urls,
     discover_candidate_pages,
+    discover_cms_urls,
     discover_sitemap_urls,
     extract_contacts_from_page,  # noqa: F401 -- retained as a test/integration monkeypatch hook
     extract_contacts_from_page_with_stats,
@@ -39,9 +39,8 @@ from gc_lead_engine.tools import (
     score_contacts,
     should_run_agentic_probe,
 )
-from gc_lead_engine.tools.discovery import score_candidate_url
-from gc_lead_engine.tools.discovery import deep_probe_excluded_url
 from gc_lead_engine.tools.contact_extract import EMAIL_RE, extract_role, normalize_email
+from gc_lead_engine.tools.discovery import deep_probe_excluded_url, score_candidate_url
 from gc_lead_engine.tools.html import extract_links
 from gc_lead_engine.tools.url_utils import normalize_url, same_site
 
@@ -99,7 +98,9 @@ def resolve_homepage_node(state: ContactGraphState) -> ContactGraphState:
         run_id=run_id,
         institution_id=institution.id,
         node_name="resolve_homepage",
-        message="Homepage resolved." if homepage.resolved_url else "Homepage could not be resolved.",
+        message="Homepage resolved."
+        if homepage.resolved_url
+        else "Homepage could not be resolved.",
         data={
             "input_url": homepage.input_url,
             "resolved_url": homepage.resolved_url,
@@ -127,7 +128,9 @@ def resolve_homepage_node(state: ContactGraphState) -> ContactGraphState:
         "failures": [*state.get("failures", []), *failures],
     }
     if homepage.resolved_url and homepage.resolved_url != institution.homepage_url:
-        updates["institution"] = institution.model_copy(update={"homepage_url": homepage.resolved_url})
+        updates["institution"] = institution.model_copy(
+            update={"homepage_url": homepage.resolved_url}
+        )
     return updates
 
 
@@ -506,8 +509,7 @@ def _should_skip_known_email_page(state: ContactGraphState, page: FetchedPage) -
         return False
 
     return not any(
-        _page_can_enrich_known_email_contact(known_by_email[email], page)
-        for email in page_emails
+        _page_can_enrich_known_email_contact(known_by_email[email], page) for email in page_emails
     )
 
 
@@ -589,7 +591,12 @@ def _looks_like_person_name(value: str | None) -> bool:
     text = str(value).strip()
     if _is_placeholder_contact_name(text):
         return False
-    return re.fullmatch(r"[A-Z][a-z]+(?:[-'][A-Z][a-z]+)?(?:\s+[A-Z][a-z]+(?:[-'][A-Z][a-z]+)?){1,3}", text) is not None
+    return (
+        re.fullmatch(
+            r"[A-Z][a-z]+(?:[-'][A-Z][a-z]+)?(?:\s+[A-Z][a-z]+(?:[-'][A-Z][a-z]+)?){1,3}", text
+        )
+        is not None
+    )
 
 
 def _emails_in_page(page: FetchedPage) -> set[str]:
@@ -611,9 +618,7 @@ def _page_mentions_unresolved_named_lead(state: ContactGraphState, page: Fetched
         *state.get("rejected_contacts", []),
     ]
     return any(
-        not contact.email
-        and contact.name
-        and _normalise_match_text(contact.name) in text
+        not contact.email and contact.name and _normalise_match_text(contact.name) in text
         for contact in contacts
     )
 
@@ -634,19 +639,13 @@ def _page_can_enrich_known_email_contact(contact: Contact, page: FetchedPage) ->
 
 def _email_context_has_matching_name(email: str, text: str) -> bool:
     localpart = email.split("@", 1)[0].lower()
-    local_tokens = {
-        token
-        for token in re.split(r"[^a-z]+", localpart)
-        if len(token) > 1
-    }
+    local_tokens = {token for token in re.split(r"[^a-z]+", localpart) if len(token) > 1}
     if not local_tokens:
         return False
     searchable = re.sub(re.escape(email), " ", text, flags=re.IGNORECASE)
     for candidate in re.findall(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,3}\b", searchable):
         candidate_tokens = {
-            token
-            for token in re.split(r"[^a-z]+", candidate.lower())
-            if len(token) > 1
+            token for token in re.split(r"[^a-z]+", candidate.lower()) if len(token) > 1
         }
         if local_tokens.intersection(candidate_tokens):
             return True
@@ -877,7 +876,11 @@ def _should_deep_probe(state: ContactGraphState) -> bool:
     contacts_with_email = [contact for contact in approved if contact.email]
     if deep_probe_recent_fetches_blocked(state):
         return False
-    if policy.mode.value == "deep_probe" and not state.get("page_queue") and not state.get("pages_to_extract"):
+    if (
+        policy.mode.value == "deep_probe"
+        and not state.get("page_queue")
+        and not state.get("pages_to_extract")
+    ):
         return False
     if not contacts_with_email:
         return True
@@ -910,9 +913,7 @@ def _named_lead_probe_pages(
     institution = _require_institution(state)
     homepage = state.get("homepage")
     base_url = (
-        homepage.resolved_url
-        if homepage and homepage.resolved_url
-        else institution.homepage_url
+        homepage.resolved_url if homepage and homepage.resolved_url else institution.homepage_url
     )
     origin = _site_origin(base_url)
     if not origin:
@@ -976,17 +977,9 @@ def _is_probeable_named_emailless_contact(contact: Contact) -> bool:
     if contact.confidence < 0.45:
         return False
     text = _normalise_match_text(f"{contact.name} {contact.role}")
-    if any(
-        term in text
-        for term in (
-            "email:",
-            "results for",
-            "sort filter",
-            "where 0 match",
-        )
-    ):
-        return False
-    return True
+    return not any(
+        term in text for term in ("email:", "results for", "sort filter", "where 0 match")
+    )
 
 
 def _named_lead_query(contact: Contact) -> str:
@@ -1062,7 +1055,9 @@ def _fetch_homepage_html_for_discovery(
         source="homepage",
         reason="homepage link discovery",
     )
-    fetched = _call_with_optional_timeout(fetch_page, candidate, policy, timeout=policy.http_timeout_seconds)
+    fetched = _call_with_optional_timeout(
+        fetch_page, candidate, policy, timeout=policy.http_timeout_seconds
+    )
     return fetched.html if fetched.success else None
 
 
@@ -1135,9 +1130,5 @@ def _call_with_optional_keywords(function, *args, **kwargs):
     accepts_kwargs = any(
         parameter.kind is Parameter.VAR_KEYWORD for parameter in parameters.values()
     )
-    accepted = {
-        key: value
-        for key, value in kwargs.items()
-        if accepts_kwargs or key in parameters
-    }
+    accepted = {key: value for key, value in kwargs.items() if accepts_kwargs or key in parameters}
     return function(*args, **accepted)

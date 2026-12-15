@@ -28,7 +28,9 @@ def locale_pack_for_institution(institution: Institution) -> LocalePack:
     return _merge_locale_packs([_base_pack(), *_matching_country_packs(country_code, homepage_url)])
 
 
-def locale_pack_for_country(country_code: str | None, homepage_url: str | None = None) -> LocalePack:
+def locale_pack_for_country(
+    country_code: str | None, homepage_url: str | None = None
+) -> LocalePack:
     return _merge_locale_packs([_base_pack(), *_matching_country_packs(country_code, homepage_url)])
 
 

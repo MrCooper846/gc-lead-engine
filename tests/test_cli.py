@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+from rich.text import Text
 from typer.testing import CliRunner
 
 from gc_lead_engine import cli
@@ -33,7 +35,9 @@ def test_cli_single_persists_run(monkeypatch, tmp_path) -> None:
             mode=RunMode.SINGLE,
             institution_id=institution.id,
             institution_name=institution.name,
-            contacts=[Contact(institution_id=institution.id, email="hello@example.ac.uk", confidence=0.8)],
+            contacts=[
+                Contact(institution_id=institution.id, email="hello@example.ac.uk", confidence=0.8)
+            ],
             started_at=now,
             finished_at=now,
             success=True,
@@ -71,9 +75,11 @@ def test_cli_seed_prints_summary(monkeypatch, tmp_path) -> None:
         contacts_found = 3
         deep_probe_queued = 1
         failed_runs = 0
-        run_paths = []
+        run_paths = ()
 
-    monkeypatch.setattr(cli, "seed_country", lambda country, limit=None, output_dir=".": FakeSummary())
+    monkeypatch.setattr(
+        cli, "seed_country", lambda country, limit=None, output_dir=".": FakeSummary()
+    )
 
     result = CliRunner().invoke(
         app,
@@ -189,7 +195,7 @@ def test_cli_deep_probe_prints_summary(monkeypatch, tmp_path) -> None:
         contacts_found = 5
         requeued = 1
         failed_runs = 0
-        run_paths = []
+        run_paths = ()
 
     monkeypatch.setattr(
         cli,
@@ -225,7 +231,7 @@ def test_cli_refresh_prints_summary(monkeypatch, tmp_path) -> None:
         contacts_found = 2
         stale_or_empty_runs = 0
         failed_runs = 0
-        run_paths = []
+        run_paths = ()
 
         def __init__(self, path):
             self.input_path = path
@@ -253,3 +259,12 @@ def test_cli_refresh_prints_summary(monkeypatch, tmp_path) -> None:
     assert "institutions_loaded=1" in result.output
     assert "contacts_found=2" in result.output
     assert "stale_or_empty_runs=0" in result.output
+
+
+@pytest.mark.parametrize("command", ["single", "seed", "deep-probe", "refresh", "export"])
+@pytest.mark.parametrize("color", [False, True])
+def test_subcommand_help(command, color, monkeypatch) -> None:
+    monkeypatch.setenv("FORCE_COLOR", "1" if color else "0")
+    result = CliRunner().invoke(app, [command, "--help"], color=color)
+    assert result.exit_code == 0, result.output
+    assert "--output-dir" in Text.from_ansi(result.output).plain

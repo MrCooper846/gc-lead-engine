@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import BaseModel
 
@@ -43,7 +43,7 @@ class StoredRunPaths:
 
 
 class LocalStorage:
-    _locks: dict[Path, Lock] = {}
+    _locks: ClassVar[dict[Path, Lock]] = {}
     _locks_guard = Lock()
 
     def __init__(self, root: str | Path = ".", *, write_aggregate_indexes: bool = True) -> None:
@@ -168,7 +168,9 @@ class LocalStorage:
         if format_normalized == "csv":
             return write_contacts_csv(result, destination / "contacts.csv")
         if format_normalized == "crm":
-            return write_crm_csv(result, destination / "crm_contacts.csv", website=website, country=country)
+            return write_crm_csv(
+                result, destination / "crm_contacts.csv", website=website, country=country
+            )
         if format_normalized == "odoo-staging":
             return write_odoo_staging_csv(
                 result,
@@ -177,8 +179,12 @@ class LocalStorage:
                 country=country,
             )
         if format_normalized == "extraction-diagnostics":
-            return write_extraction_diagnostics_csv(result, destination / "extraction_diagnostics.csv")
-        raise ValueError("format must be one of: csv, json, crm, odoo-staging, extraction-diagnostics")
+            return write_extraction_diagnostics_csv(
+                result, destination / "extraction_diagnostics.csv"
+            )
+        raise ValueError(
+            "format must be one of: csv, json, crm, odoo-staging, extraction-diagnostics"
+        )
 
     def load_deep_probe_queue(self) -> list[DeepProbeQueueItem]:
         queue_path = self.storage_dir / "deep_probe_queue.jsonl"
@@ -188,7 +194,9 @@ class LocalStorage:
         for line in queue_path.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 items.append(DeepProbeQueueItem.model_validate_json(line))
-        return sorted(items, key=lambda item: (-item.priority, item.attempt_count, item.institution_name))
+        return sorted(
+            items, key=lambda item: (-item.priority, item.attempt_count, item.institution_name)
+        )
 
     def write_deep_probe_queue(self, items: list[DeepProbeQueueItem]) -> Path:
         queue_path = self.storage_dir / "deep_probe_queue.jsonl"
@@ -205,7 +213,11 @@ class LocalStorage:
             return selected
 
     def write_deep_probe_in_progress(self, item: DeepProbeQueueItem) -> Path:
-        path = self.storage_dir / "deep_probe_in_progress" / f"{_safe_filename(item.institution_id)}.json"
+        path = (
+            self.storage_dir
+            / "deep_probe_in_progress"
+            / f"{_safe_filename(item.institution_id)}.json"
+        )
         payload = {
             "claimed_at": datetime.now(UTC).isoformat(),
             "item": _jsonable(item),
@@ -214,7 +226,11 @@ class LocalStorage:
         return path
 
     def clear_deep_probe_in_progress(self, item: DeepProbeQueueItem) -> None:
-        path = self.storage_dir / "deep_probe_in_progress" / f"{_safe_filename(item.institution_id)}.json"
+        path = (
+            self.storage_dir
+            / "deep_probe_in_progress"
+            / f"{_safe_filename(item.institution_id)}.json"
+        )
         if path.exists():
             path.unlink()
 
@@ -292,12 +308,12 @@ def _deep_probe_queue_item(result: RunResult, *, homepage_url: str | None) -> De
     named_emailless_leads = _named_emailless_leads(result)
     if named_emailless_leads:
         preview = "; ".join(_format_named_lead(contact) for contact in named_emailless_leads[:5])
-        extra = "" if len(named_emailless_leads) <= 5 else f"; +{len(named_emailless_leads) - 5} more"
+        extra = (
+            "" if len(named_emailless_leads) <= 5 else f"; +{len(named_emailless_leads) - 5} more"
+        )
         reason = f"Named leads found without email: {preview}{extra}."
         priority = 80
-        suggested_next_strategy = (
-            "Run deep probe with LLM/search enabled and target staff/profile pages for the named leads."
-        )
+        suggested_next_strategy = "Run deep probe with LLM/search enabled and target staff/profile pages for the named leads."
     else:
         reason = "No approved email contacts found during run."
         priority = 50

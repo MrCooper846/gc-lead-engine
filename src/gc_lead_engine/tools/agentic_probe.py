@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 from dataclasses import dataclass, field
@@ -11,8 +12,8 @@ from typing import Any
 from openai import OpenAI
 
 from gc_lead_engine.models import (
-    AgentPolicy,
     AgenticProbeAudit,
+    AgentPolicy,
     CandidatePage,
     Contact,
     ContactEvidence,
@@ -123,7 +124,10 @@ def should_run_agentic_probe(state: ContactGraphState) -> AgenticProbeDecision:
         return AgenticProbeDecision(False, "llm_planning_disabled")
     if policy.agentic_max_calls_per_run <= 0:
         return AgenticProbeDecision(False, "agentic_budget_disabled")
-    if state.get("agentic_probe_attempted") or len(state.get("agentic_probe_audits", [])) >= policy.agentic_max_calls_per_run:
+    if (
+        state.get("agentic_probe_attempted")
+        or len(state.get("agentic_probe_audits", [])) >= policy.agentic_max_calls_per_run
+    ):
         return AgenticProbeDecision(False, "already_attempted")
     if not agentic_probe_configured():
         return AgenticProbeDecision(False, "llm_not_configured")
@@ -161,7 +165,9 @@ def run_agentic_probe(
     source_urls = [page.final_url or page.url for page in pages]
 
     try:
-        raw_response = _call_openai_responses(prompt, model=model, timeout=policy.llm_timeout_seconds)
+        raw_response = _call_openai_responses(
+            prompt, model=model, timeout=policy.llm_timeout_seconds
+        )
         payload = _load_json_object(raw_response)
         candidate_pages = _candidate_pages_from_payload(payload, institution, state, policy)
         contacts = _contacts_from_payload(payload, institution, state, policy)
@@ -179,6 +185,7 @@ def run_agentic_probe(
         )
         return AgenticProbeResult(candidate_pages=candidate_pages, contacts=contacts, audit=audit)
     except Exception as exc:  # pragma: no cover - concrete API failures vary by environment.
+        logging.getLogger(__name__).exception("Agentic probe failed")
         return AgenticProbeResult(
             audit=AgenticProbeAudit(
                 source_urls=source_urls,
@@ -247,11 +254,15 @@ def _build_prompt(
         f"Homepage: {institution.homepage_url or 'unknown'}",
         f"Trigger reason: {trigger_reason}",
         "",
-        "Goal: decide whether the deterministic run missed useful international recruitment, "
-        "global engagement, partnerships, mobility, or international admissions contacts.",
+        (
+            "Goal: decide whether the deterministic run missed useful international recruitment, "
+            "global engagement, partnerships, mobility, or international admissions contacts."
+        ),
         "",
-        "Return JSON with keys: should_continue, failure_mode, candidate_pages, "
-        "contact_proposals, email_recovery_targets, audit_summary.",
+        (
+            "Return JSON with keys: should_continue, failure_mode, candidate_pages, "
+            "contact_proposals, email_recovery_targets, audit_summary."
+        ),
         "",
         "Rules:",
         "- Propose same-site candidate pages only.",
@@ -299,7 +310,9 @@ def _contact_context(state: ContactGraphState) -> str:
 
 
 def _candidate_input_pages(state: ContactGraphState, policy: AgentPolicy) -> list[FetchedPage]:
-    successful = [page for page in state.get("fetched_pages", []) if page.success and page.text.strip()]
+    successful = [
+        page for page in state.get("fetched_pages", []) if page.success and page.text.strip()
+    ]
     return successful[-policy.agentic_max_candidate_pages :]
 
 
@@ -366,7 +379,9 @@ def _contacts_from_payload(
         if key in seen:
             continue
         seen.add(key)
-        confidence = min(0.75, max(0.0, _float_value(item.get("confidence"), default=0.55 if email else 0.35)))
+        confidence = min(
+            0.75, max(0.0, _float_value(item.get("confidence"), default=0.55 if email else 0.35))
+        )
         score_reason = _clean_optional_text(item.get("score_reason"), max_length=260)
         contact_type = _contact_type(item.get("contact_type"))
         contacts.append(
@@ -386,7 +401,9 @@ def _contacts_from_payload(
                 evidence=[
                     ContactEvidence(
                         source_url=source_url,
-                        evidence_type=EvidenceType.STAFF_PROFILE if name else EvidenceType.PAGE_TEXT,
+                        evidence_type=EvidenceType.STAFF_PROFILE
+                        if name
+                        else EvidenceType.PAGE_TEXT,
                         extraction_method="agentic_probe",
                         snippet=evidence_text,
                         confidence=confidence,
@@ -418,10 +435,15 @@ def _has_named_emailless_contacts(state: ContactGraphState) -> bool:
 
 def _has_relevant_rejected_contacts(state: ContactGraphState) -> bool:
     for contact in state.get("rejected_contacts", []):
-        if contact.contact_type != ContactType.UNKNOWN and (contact.name or contact.role or contact.email):
+        if contact.contact_type != ContactType.UNKNOWN and (
+            contact.name or contact.role or contact.email
+        ):
             return True
         reason = (contact.score_reason or "").lower()
-        if any(term in reason for term in ["international", "global", "partnership", "mobility", "admission"]):
+        if any(
+            term in reason
+            for term in ["international", "global", "partnership", "mobility", "admission"]
+        ):
             return True
     return False
 
@@ -459,7 +481,11 @@ def _mostly_http_errors(state: ContactGraphState) -> bool:
     visits = state.get("page_visits", [])
     if len(visits) < 3:
         return False
-    errors = [visit for visit in visits if visit.failure_type in {FailureType.HTTP_ERROR, FailureType.TIMEOUT, FailureType.BLOCKED}]
+    errors = [
+        visit
+        for visit in visits
+        if visit.failure_type in {FailureType.HTTP_ERROR, FailureType.TIMEOUT, FailureType.BLOCKED}
+    ]
     return len(errors) / len(visits) >= 0.8
 
 
@@ -516,7 +542,11 @@ def _clean_optional_text(value: object, *, max_length: int) -> str | None:
 
 
 def _api_key() -> str:
-    return _env_value("GC_LEAD_AGENTIC_API_KEY") or _env_value("GC_LEAD_LLM_API_KEY") or _env_value("OPENAI_API_KEY")
+    return (
+        _env_value("GC_LEAD_AGENTIC_API_KEY")
+        or _env_value("GC_LEAD_LLM_API_KEY")
+        or _env_value("OPENAI_API_KEY")
+    )
 
 
 def _model(policy: AgentPolicy) -> str:
@@ -529,7 +559,12 @@ def _model(policy: AgentPolicy) -> str:
 
 
 def _base_url() -> str:
-    return _env_value("GC_LEAD_AGENTIC_BASE_URL") or _env_value("GC_LEAD_LLM_BASE_URL") or _env_value("OPENAI_BASE_URL") or DEFAULT_BASE_URL
+    return (
+        _env_value("GC_LEAD_AGENTIC_BASE_URL")
+        or _env_value("GC_LEAD_LLM_BASE_URL")
+        or _env_value("OPENAI_BASE_URL")
+        or DEFAULT_BASE_URL
+    )
 
 
 def _env_value(name: str) -> str:

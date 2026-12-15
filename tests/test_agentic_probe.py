@@ -5,8 +5,8 @@ import json
 from gc_lead_engine.graph import nodes
 from gc_lead_engine.graph.routers import route_after_agentic_probe, route_after_batch
 from gc_lead_engine.models import (
-    AgentPolicy,
     AgenticProbeAudit,
+    AgentPolicy,
     CandidatePage,
     Contact,
     ContactEvidence,

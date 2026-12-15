@@ -11,10 +11,14 @@ OPENALEX_INSTITUTIONS_URL = "https://api.openalex.org/institutions"
 
 def institution_from_openalex_record(record: dict) -> Institution:
     openalex_id = str(record.get("id") or "").strip()
-    name = str(record.get("display_name") or record.get("display_name_alternatives", [""])[0]).strip()
+    name = str(
+        record.get("display_name") or record.get("display_name_alternatives", [""])[0]
+    ).strip()
     country_code = str(record.get("country_code") or "").strip() or None
     homepage_url = str(record.get("homepage_url") or "").strip() or None
-    institution_id = openalex_id.rsplit("/", 1)[-1] if openalex_id else name.lower().replace(" ", "-")
+    institution_id = (
+        openalex_id.rsplit("/", 1)[-1] if openalex_id else name.lower().replace(" ", "-")
+    )
 
     return Institution(
         id=institution_id,
@@ -26,7 +30,9 @@ def institution_from_openalex_record(record: dict) -> Institution:
     )
 
 
-def load_openalex_country(country_code: str, limit: int | None = None, timeout: float = 30.0) -> list[Institution]:
+def load_openalex_country(
+    country_code: str, limit: int | None = None, timeout: float = 30.0
+) -> list[Institution]:
     country = country_code.strip().upper()
     if not country:
         raise ValueError("country_code must not be empty")

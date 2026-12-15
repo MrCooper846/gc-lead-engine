@@ -13,7 +13,9 @@ from gc_lead_engine.tools.scoring import rank_contacts_for_output, score_contact
 
 
 def test_score_contact_promotes_relevant_partnership_contact() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         name="Alex Example",
@@ -40,7 +42,9 @@ def test_score_contact_promotes_relevant_partnership_contact() -> None:
 
 
 def test_score_contacts_rejects_unscoped_generic_contact() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="info@example.ac.uk",
@@ -49,7 +53,9 @@ def test_score_contacts_rejects_unscoped_generic_contact() -> None:
         cleanup_flags=["generic_inbox"],
     )
 
-    approved, rejected = score_contacts(institution, [contact], AgentPolicy(min_contact_confidence=0.65))
+    approved, rejected = score_contacts(
+        institution, [contact], AgentPolicy(min_contact_confidence=0.65)
+    )
 
     assert approved == []
     assert rejected[0].status == ContactStatus.REJECTED
@@ -57,7 +63,9 @@ def test_score_contacts_rejects_unscoped_generic_contact() -> None:
 
 
 def test_score_contact_rejects_library_service_mailbox_even_on_contact_page() -> None:
-    institution = Institution(id="inst-1", name="Aston University", homepage_url="https://www.aston.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Aston University", homepage_url="https://www.aston.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         role="International Office",
@@ -73,7 +81,9 @@ def test_score_contact_rejects_library_service_mailbox_even_on_contact_page() ->
 
 
 def test_score_contact_penalizes_page_heading_as_person_name() -> None:
-    institution = Institution(id="inst-1", name="Aston University", homepage_url="https://www.aston.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Aston University", homepage_url="https://www.aston.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         name="English Language Requirements",
@@ -89,7 +99,9 @@ def test_score_contact_penalizes_page_heading_as_person_name() -> None:
 
 
 def test_score_contact_rejects_hr_service_contact_near_international_office_text() -> None:
-    institution = Institution(id="inst-1", name="Aston University", homepage_url="https://www.aston.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Aston University", homepage_url="https://www.aston.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         name="Ifrah Jabeen",
@@ -114,7 +126,9 @@ def test_score_contact_rejects_hr_service_contact_near_international_office_text
 
 
 def test_score_contact_rejects_historical_project_contact() -> None:
-    institution = Institution(id="inst-1", name="Aston University", homepage_url="https://www.aston.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Aston University", homepage_url="https://www.aston.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         name="Selena Teeling",
@@ -141,7 +155,9 @@ def test_score_contact_rejects_historical_project_contact() -> None:
 
 
 def test_score_contact_rejects_roleless_ask_mailbox_even_on_relevant_page() -> None:
-    institution = Institution(id="inst-1", name="Aston University", homepage_url="https://www.aston.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Aston University", homepage_url="https://www.aston.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="ask@aston.ac.uk",
@@ -164,7 +180,9 @@ def test_score_contact_rejects_roleless_ask_mailbox_even_on_relevant_page() -> N
 
 
 def test_score_contact_keeps_roleless_international_enquiries_mailbox() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="international-enquiries@example.ac.uk",
@@ -186,7 +204,9 @@ def test_score_contact_keeps_roleless_international_enquiries_mailbox() -> None:
 
 
 def test_inferred_email_requires_review() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         name="Alex Example",
@@ -203,7 +223,9 @@ def test_inferred_email_requires_review() -> None:
 
 
 def test_score_contact_rejects_manchester_style_false_positive_departments() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contacts = [
         Contact(
             institution_id="inst-1",
@@ -237,7 +259,9 @@ def test_score_contact_rejects_manchester_style_false_positive_departments() -> 
         ),
     ]
 
-    approved, rejected = score_contacts(institution, contacts, AgentPolicy(min_contact_confidence=0.65))
+    approved, rejected = score_contacts(
+        institution, contacts, AgentPolicy(min_contact_confidence=0.65)
+    )
 
     assert approved == []
     assert len(rejected) == 5
@@ -246,7 +270,9 @@ def test_score_contact_rejects_manchester_style_false_positive_departments() -> 
 
 
 def test_score_contact_rejects_generic_certified_email_even_on_mobility_page() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.it")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.it"
+    )
     contact = Contact(
         institution_id="inst-1",
         role="International mobility call for staff",
@@ -261,7 +287,9 @@ def test_score_contact_rejects_generic_certified_email_even_on_mobility_page() -
 
 
 def test_score_contact_rejects_unscoped_external_erasmus_mailbox() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.it")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.it"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="erasmushe@external-provider.eu",
@@ -275,7 +303,9 @@ def test_score_contact_rejects_unscoped_external_erasmus_mailbox() -> None:
 
 
 def test_score_contact_rejects_alumni_mailbox_from_generic_contact_page() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="alumni@example.ac.uk",
@@ -290,7 +320,9 @@ def test_score_contact_rejects_alumni_mailbox_from_generic_contact_page() -> Non
 
 
 def test_score_contact_rejects_external_document_credit_contact() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="sales@stockphotos.example",
@@ -313,7 +345,9 @@ def test_score_contact_rejects_external_document_credit_contact() -> None:
 
 
 def test_score_contact_rejects_placeholder_email_from_auth_shell() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.it")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.it"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="mario.rossi@example.it",
@@ -339,7 +373,9 @@ def test_score_contact_rejects_placeholder_email_from_auth_shell() -> None:
 
 
 def test_score_contact_accepts_relevant_global_partnership_mailbox() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         role="International Partnerships Office",
@@ -393,7 +429,9 @@ def test_score_contact_keeps_unrelated_external_domain_mismatch() -> None:
 
 
 def test_score_contact_accepts_italian_internationalization_context() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.it")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.it"
+    )
     contact = Contact(
         institution_id="inst-1",
         role="Coordinatori di Area per l'Internazionalizzazione e rapporti internazionali",
@@ -408,7 +446,9 @@ def test_score_contact_accepts_italian_internationalization_context() -> None:
 
 
 def test_score_contact_salvages_italian_mobility_student_mailbox_from_noisy_page() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.it")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.it"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="sportellomobstud@example.it",
@@ -434,7 +474,9 @@ def test_score_contact_salvages_italian_mobility_student_mailbox_from_noisy_page
 
 
 def test_score_contact_accepts_korean_oia_mailbox_and_context() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.kr")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.kr"
+    )
     contact = Contact(
         institution_id="inst-1",
         role="Office of International Affairs",
@@ -449,7 +491,9 @@ def test_score_contact_accepts_korean_oia_mailbox_and_context() -> None:
 
 
 def test_score_contact_rejects_roleless_regex_email_without_relevant_mailbox() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.kr")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.kr"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="random.person@example.ac.kr",
@@ -473,7 +517,9 @@ def test_score_contact_rejects_roleless_regex_email_without_relevant_mailbox() -
 
 
 def test_score_contact_rejects_public_relations_mailbox_even_near_international_text() -> None:
-    institution = Institution(id="inst-1", name="Kookmin University", homepage_url="https://kookmin.ac.kr")
+    institution = Institution(
+        id="inst-1", name="Kookmin University", homepage_url="https://kookmin.ac.kr"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="kookminpr@kookmin.ac.kr",
@@ -496,7 +542,9 @@ def test_score_contact_rejects_public_relations_mailbox_even_near_international_
 
 
 def test_score_contact_rejects_machine_generated_mailbox_alias() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="44b6276a8fdc4bd786262eb5308d24e2@example.ac.uk",
@@ -519,7 +567,9 @@ def test_score_contact_rejects_machine_generated_mailbox_alias() -> None:
 
 
 def test_score_contact_keeps_roleless_korean_oia_mailbox() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.kr")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.kr"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="oia@example.ac.kr",
@@ -541,7 +591,9 @@ def test_score_contact_keeps_roleless_korean_oia_mailbox() -> None:
 
 
 def test_score_contact_uses_relevant_source_url_when_snippet_has_boilerplate() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.it")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.it"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="fabio.guidetti@example.it",
@@ -566,7 +618,9 @@ def test_score_contact_uses_relevant_source_url_when_snippet_has_boilerplate() -
 
 
 def test_score_contact_penalizes_weak_document_only_context() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.it")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.it"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="urp@example.it",
@@ -589,7 +643,9 @@ def test_score_contact_penalizes_weak_document_only_context() -> None:
 
 
 def test_rank_contacts_for_output_prefers_same_domain_relevant_contacts() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.it")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.it"
+    )
     external = Contact(
         institution_id="inst-1",
         email="global.partner@partner.edu",
@@ -610,8 +666,12 @@ def test_rank_contacts_for_output_prefers_same_domain_relevant_contacts() -> Non
     assert ranked == [internal, external]
 
 
-def test_rank_contacts_for_output_prefers_partnership_and_mobility_over_roleless_admissions_people() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+def test_rank_contacts_for_output_prefers_partnership_and_mobility_over_roleless_admissions_people() -> (
+    None
+):
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     admissions_person = Contact(
         institution_id="inst-1",
         name="Alex Example",
@@ -641,7 +701,9 @@ def test_rank_contacts_for_output_prefers_partnership_and_mobility_over_roleless
 
 
 def test_score_contact_rejects_named_student_lead_without_email() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         name="Alex Example",
@@ -657,7 +719,9 @@ def test_score_contact_rejects_named_student_lead_without_email() -> None:
 
 
 def test_score_contact_keeps_student_recruitment_staff_role_without_email() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         name="Alex Example",
@@ -672,7 +736,9 @@ def test_score_contact_keeps_student_recruitment_staff_role_without_email() -> N
 
 
 def test_score_contact_rejects_school_outreach_mailbox_on_partnership_page() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="schoolsandcolleges@example.ac.uk",
@@ -722,7 +788,9 @@ def test_score_contact_rejects_school_partnership_mailbox() -> None:
 
 
 def test_score_contact_rejects_academic_school_service_mailbox() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="csad@example.ac.uk",
@@ -749,7 +817,9 @@ def test_score_contact_rejects_academic_school_service_mailbox() -> None:
 
 
 def test_score_contact_rejects_generic_executive_quote_without_email() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         name="Professor David Mba",
@@ -773,7 +843,9 @@ def test_score_contact_rejects_generic_executive_quote_without_email() -> None:
 
 
 def test_score_contact_keeps_scoped_international_executive_without_email() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         name="Dr Esther Wilkinson",
@@ -788,7 +860,9 @@ def test_score_contact_keeps_scoped_international_executive_without_email() -> N
 
 
 def test_score_contact_rejects_project_academic_without_email_on_partnership_story() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         name="Professor Stephanie Example",
@@ -812,7 +886,9 @@ def test_score_contact_rejects_project_academic_without_email_on_partnership_sto
 
 
 def test_score_contact_rejects_project_challenge_owner_without_email_on_partnership_story() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         name="Chris Courage",
@@ -836,7 +912,9 @@ def test_score_contact_rejects_project_challenge_owner_without_email_on_partners
 
 
 def test_score_contact_rejects_generic_registration_mailbox() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         name="General Registration Guidance",
@@ -861,7 +939,9 @@ def test_score_contact_rejects_generic_registration_mailbox() -> None:
 
 
 def test_score_contact_rejects_generic_admissions_mailbox_on_course_page() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         role="Admissions Office",
@@ -885,7 +965,9 @@ def test_score_contact_rejects_generic_admissions_mailbox_on_course_page() -> No
 
 
 def test_score_contact_rejects_short_admit_mailbox_on_broad_contact_page() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         email="pgadmit@example.ac.uk",
@@ -908,7 +990,9 @@ def test_score_contact_rejects_short_admit_mailbox_on_broad_contact_page() -> No
 
 
 def test_score_contact_rejects_postgraduate_taught_admissions_mailbox() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         role="Director",
@@ -1784,7 +1868,9 @@ def test_score_contact_keeps_people_page_international_partnerships_office_conta
 
 
 def test_score_contact_keeps_scoped_partnership_staff_without_email() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     contact = Contact(
         institution_id="inst-1",
         name="Alex Example",

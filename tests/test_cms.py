@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from email.message import Message
+from typing import Self
 
 import pytest
 
@@ -15,7 +16,7 @@ class FakeJsonResponse:
         self.headers = Message()
         self.headers["content-type"] = "application/json; charset=utf-8"
 
-    def __enter__(self) -> "FakeJsonResponse":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *args: object) -> None:
@@ -25,7 +26,9 @@ class FakeJsonResponse:
         return self._body
 
 
-def test_discover_cms_urls_reads_wordpress_and_drupal_shapes(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_discover_cms_urls_reads_wordpress_and_drupal_shapes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     seen_requests = []
 
     def fake_urlopen(request: object, timeout: float) -> FakeJsonResponse:

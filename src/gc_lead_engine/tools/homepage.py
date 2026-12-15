@@ -127,7 +127,9 @@ def resolve_homepage(institution: Institution, timeout: float = 10.0) -> Homepag
             resolved_url=None,
             confidence=0.0,
             method="provided_url_rejected",
-            notes=[provided.note or "Provided homepage domain is not an official institution site."],
+            notes=[
+                provided.note or "Provided homepage domain is not an official institution site."
+            ],
             recovery_attempts=attempts,
         )
     return HomepageResolution(
@@ -161,11 +163,14 @@ def _recover_homepage(
             method="recovery_candidate_http",
         )
         attempts.append(_attempt_record(candidate, validation))
-        if validation.success and validation.confidence >= GOOD_RECOVERY_CONFIDENCE:
-            if best is None or validation.confidence > best.confidence:
-                best = validation
-                if validation.confidence >= 0.9:
-                    break
+        if (
+            validation.success
+            and validation.confidence >= GOOD_RECOVERY_CONFIDENCE
+            and (best is None or validation.confidence > best.confidence)
+        ):
+            best = validation
+            if validation.confidence >= 0.9:
+                break
     return best
 
 
@@ -178,7 +183,13 @@ def _validate_candidate(
 ) -> _Validation:
     normalized = normalize_url(url)
     if not normalized:
-        return _Validation(url="", success=False, confidence=0.0, method="candidate_invalid", note="URL could not be normalised.")
+        return _Validation(
+            url="",
+            success=False,
+            confidence=0.0,
+            method="candidate_invalid",
+            note="URL could not be normalised.",
+        )
     if _is_disallowed_domain(normalized):
         return _Validation(
             url=normalized,
@@ -218,7 +229,9 @@ def _validate_candidate(
                 url=final_url,
                 success=True,
                 confidence=0.55,
-                method="provided_url_http_error" if method == "provided_url_http" else "recovery_candidate_http_error",
+                method="provided_url_http_error"
+                if method == "provided_url_http"
+                else "recovery_candidate_http_error",
                 note=f"HTTP {exc.code} while resolving homepage.",
             )
         if 300 <= exc.code < 400 and final_url and not _is_disallowed_domain(final_url):
@@ -226,14 +239,18 @@ def _validate_candidate(
                 url=final_url,
                 success=True,
                 confidence=0.55,
-                method="provided_url_http_error" if method == "provided_url_http" else "recovery_candidate_http_error",
+                method="provided_url_http_error"
+                if method == "provided_url_http"
+                else "recovery_candidate_http_error",
                 note=f"HTTP {exc.code} while resolving homepage.",
             )
         return _Validation(
             url=final_url,
             success=False,
             confidence=0.35,
-            method="provided_url_http_error" if method == "provided_url_http" else "recovery_candidate_http_error",
+            method="provided_url_http_error"
+            if method == "provided_url_http"
+            else "recovery_candidate_http_error",
             note=f"HTTP {exc.code} while resolving homepage.",
         )
     except TimeoutError:
@@ -241,7 +258,9 @@ def _validate_candidate(
             url=normalized,
             success=False,
             confidence=0.25,
-            method="provided_url_timeout" if method == "provided_url_http" else "recovery_candidate_timeout",
+            method="provided_url_timeout"
+            if method == "provided_url_http"
+            else "recovery_candidate_timeout",
             note="HTTP fetch timed out.",
         )
     except (ConnectionResetError, URLError, ValueError) as exc:
@@ -250,7 +269,9 @@ def _validate_candidate(
             url=normalized,
             success=False,
             confidence=0.3,
-            method="provided_url_unverified" if method == "provided_url_http" else "recovery_candidate_unverified",
+            method="provided_url_unverified"
+            if method == "provided_url_http"
+            else "recovery_candidate_unverified",
             note=str(reason),
         )
 
@@ -296,11 +317,7 @@ def _candidate_labels(name: str) -> list[str]:
 
 
 def _name_tokens(name: str) -> list[str]:
-    return [
-        token
-        for token in re.split(r"[^a-z0-9]+", name.lower())
-        if token
-    ]
+    return [token for token in re.split(r"[^a-z0-9]+", name.lower()) if token]
 
 
 def _homepage_confidence(institution: Institution, url: str, *, title: str, text: str) -> float:
@@ -326,8 +343,12 @@ def _domain_name_similarity(name: str, url: str) -> float:
     acronym = "".join(token[0] for token in _name_tokens(name) if token not in {"of", "the", "and"})
     candidates = [compact_name, abbreviated, acronym, *tokens]
     best = max((fuzz.ratio(label, candidate) for candidate in candidates if candidate), default=0)
-    partial = max((fuzz.partial_ratio(label, candidate) for candidate in candidates if candidate), default=0)
-    token_overlap = sum(1 for token in tokens if token in label or label in token) / max(1, len(tokens))
+    partial = max(
+        (fuzz.partial_ratio(label, candidate) for candidate in candidates if candidate), default=0
+    )
+    token_overlap = sum(1 for token in tokens if token in label or label in token) / max(
+        1, len(tokens)
+    )
     return min(1.0, max(best / 100, partial / 100 * 0.9, token_overlap))
 
 
@@ -353,9 +374,7 @@ def _is_disallowed_domain(url: str) -> bool:
     hostname = (urlparse(normalize_url(url)).hostname or "").lower()
     registered = _registered_domain(url)
     return any(
-        hostname == term
-        or hostname.endswith(f".{term}")
-        or registered == term
+        hostname == term or hostname.endswith(f".{term}") or registered == term
         for term in DISALLOWED_DOMAIN_TERMS
     )
 

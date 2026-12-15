@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import gzip
 from email.message import Message
+from typing import Self
 from urllib.error import HTTPError
 
 import pytest
@@ -19,7 +20,7 @@ class FakeResponse:
         self.headers = Message()
         self.headers["content-type"] = "text/html; charset=utf-8"
 
-    def __enter__(self) -> "FakeResponse":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *args: object) -> None:
@@ -169,7 +170,9 @@ def test_fetch_page_uses_playwright_fallback_for_http_403(monkeypatch: pytest.Mo
     monkeypatch.setattr(http_fetch, "render_page_with_playwright", fake_render)
 
     page = http_fetch.fetch_page(
-        CandidatePage(institution_id="inst-1", url="https://example.ac.uk/international", source="test"),
+        CandidatePage(
+            institution_id="inst-1", url="https://example.ac.uk/international", source="test"
+        ),
         AgentPolicy(allow_playwright=True),
     )
 
@@ -178,7 +181,9 @@ def test_fetch_page_uses_playwright_fallback_for_http_403(monkeypatch: pytest.Mo
     assert page.text == "International Office"
 
 
-def test_fetch_page_keeps_http_failure_when_playwright_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_fetch_page_keeps_http_failure_when_playwright_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     def fake_urlopen(request: object, timeout: float) -> FakeResponse:
         raise HTTPError(request.full_url, 403, "forbidden", hdrs=None, fp=None)
 
@@ -196,11 +201,15 @@ def test_fetch_page_keeps_http_failure_when_playwright_unavailable(monkeypatch: 
     monkeypatch.setattr(http_fetch, "render_page_with_playwright", fake_render)
 
     page = http_fetch.fetch_page(
-        CandidatePage(institution_id="inst-1", url="https://example.ac.uk/international", source="test"),
+        CandidatePage(
+            institution_id="inst-1", url="https://example.ac.uk/international", source="test"
+        ),
         AgentPolicy(allow_playwright=True),
     )
 
     assert not page.success
     assert page.method == FetchMethod.HTTP
     assert page.failure_type == FailureType.HTTP_ERROR
-    assert page.failure_reason == "HTTP 403; Playwright fallback failed: Playwright is not installed."
+    assert (
+        page.failure_reason == "HTTP 403; Playwright fallback failed: Playwright is not installed."
+    )

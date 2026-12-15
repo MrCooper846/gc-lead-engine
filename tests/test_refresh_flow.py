@@ -48,7 +48,9 @@ def test_refresh_from_csv_runs_and_persists(monkeypatch, tmp_path) -> None:
 
 def test_refresh_from_csv_captures_failed_institution(monkeypatch, tmp_path) -> None:
     input_path = tmp_path / "refresh.csv"
-    input_path.write_text("id,name,homepage_url\nI1,Example One,https://one.ac.uk\n", encoding="utf-8")
+    input_path.write_text(
+        "id,name,homepage_url\nI1,Example One,https://one.ac.uk\n", encoding="utf-8"
+    )
     monkeypatch.setattr(
         refresh_module,
         "run_single_institution",
