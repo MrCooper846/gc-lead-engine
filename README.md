@@ -1,8 +1,68 @@
 # GC Lead Engine
 
-GC Lead Engine is a Python 3.11+ contact-intelligence system for finding university pages and relevant contacts while preserving evidence, decisions, and execution traces. The current implementation includes a Typer CLI, LangGraph and deterministic runners, locale-aware discovery/extraction/scoring, local JSON/JSONL/CSV storage, checkpointed deep probes, and export-only Odoo staging.
+**Evidence-driven contact intelligence for international education outreach.**
 
-The safety boundary is deliberate: this package does not modify Odoo, create partners, clean CRM data, send email, or promote records without human review.
+A Python system that discovers relevant university contacts, records the evidence behind each candidate and prepares results for reviewed CRM staging. The project grew out of my [Computer Science final-year project](https://github.com/MrCooper846/fyp) and addresses a practical prospecting problem at Gulf Conferences: researching institutions at scale without treating every web page, extracted email or LLM suggestion as equally trustworthy.
+
+## Why build it?
+
+University websites vary widely in structure, language and the way they publish staff details. Manual research is time-consuming; indiscriminate scraping produces noisy lists; and an unrestricted LLM workflow makes cost, provenance and failure handling harder to reason about.
+
+GC Lead Engine combines structured crawling and extraction with **LangGraph orchestration and bounded LLM assistance**. Its goal is to reduce repetitive research while keeping the decisions inspectable and the downstream CRM handoff controlled.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A["Institution input: name, CSV or OpenAlex"] --> B["Execution policy and runner"]
+    B --> C["Resolve homepage and load available prior trace"]
+    C --> D["Discover and rank candidate pages"]
+    D --> E["Fetch bounded page batch"]
+    E --> F["Deterministic extraction; optional LLM extraction"]
+    F --> G["Score and deduplicate contacts"]
+    G --> H{"Routing decision"}
+    H -->|"More pages needed"| E
+    H -->|"Eligible for agentic probe"| I["Bounded LLM planning and candidate proposals"]
+    I -->|"New pages or contacts"| E
+    I -->|"Contacts to score"| G
+    I -->|"No further work"| J
+    H -->|"Stop or exhaust budget"| J["Finalise result"]
+    J --> K["Local run artifacts and audit traces"]
+    K -->|"Weak seed or single result"| L["Deep-probe queue"]
+    L -->|"Claim and rerun with broader policy"| B
+    K --> M["Odoo staging CSV"]
+    M --> N["Human review before downstream use"]
+```
+
+This is a simplified workflow, not an exact call graph. Normal single-institution runs use the compiled LangGraph state graph. Concurrent seeding uses the asynchronous deterministic runner, while deep probes use a checkpoint-enabled deterministic runner. All runners share the workflow nodes and routing logic.
+
+## Engineering decisions worth inspecting
+
+| Decision | Implementation |
+| --- | --- |
+| Explicit orchestration | [Graph builder](src/gc_lead_engine/graph/builder.py) defines state transitions; [routing](src/gc_lead_engine/graph/routers.py) decides when to fetch again, escalate or stop. |
+| Bounded AI assistance | [AgentPolicy](src/gc_lead_engine/models/policy.py) limits pages, depth, concurrency and LLM work. [Agentic probe](src/gc_lead_engine/tools/agentic_probe.py) proposes candidates on eligible runs, rather than acting as an unrestricted autonomous browser. |
+| Evidence before handoff | [Workflow nodes](src/gc_lead_engine/graph/nodes.py) score and deduplicate extracted contacts and retain audit data. [Odoo exporter](src/gc_lead_engine/exporters/odoo_staging_exporter.py) writes staging records with evidence and scoring fields. |
+| Recovery visibility | [Runners](src/gc_lead_engine/graph/runner.py) and [local storage](src/gc_lead_engine/storage/local_jsonl.py) preserve checkpoints and queue markers for inspection. Automatic checkpoint replay is not implemented. |
+| Testable failure handling | [Routing tests](tests/test_graph_routing.py) cover exhausted budgets, blocked fetches and insufficient results; [agentic tests](tests/test_agentic_probe.py) cover escalation and missing credentials. |
+
+**Stack:** Python 3.11+, LangGraph, Pydantic, Typer, HTTPX, Beautiful Soup, optional Playwright, OpenAI-compatible model configuration, pytest and Ruff.
+
+## Reproduce a small example
+
+After installing the development dependencies below, run:
+
+```bash
+.venv/bin/python -m pytest -q tests/test_langgraph_builder.py::test_langgraph_runner_success_path_with_mocked_tools tests/test_agentic_probe.py tests/test_odoo_staging_exporter.py
+```
+
+The first test uses a synthetic university and mocked discovery, fetching and extraction; it checks that the real compiled graph returns a contact and finishes on the success node. The other suites exercise the agentic path and staging export. These are existing tests, not a live-site performance benchmark. No real prospect data or paid model calls are needed for these examples.
+
+For a live discovery run, use the CLI below with an institution you are authorised to research. Keep generated contact data and traces local.
+
+## Scope and boundaries
+
+The public implementation is a contact-discovery and export tool, not a full CRM or outreach automation platform. It does not modify Odoo, send emails, create partners or automatically promote records. Storage is local; automatic checkpoint replay, PDF extraction, general enrichment and a search-engine integration are not implemented. The [architecture notes](docs/current_architecture.md) explain current limitations in detail.
 
 ## Install
 
