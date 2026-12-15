@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from rich.text import Text
 from typer.testing import CliRunner
 
 from gc_lead_engine import cli
@@ -261,7 +262,9 @@ def test_cli_refresh_prints_summary(monkeypatch, tmp_path) -> None:
 
 
 @pytest.mark.parametrize("command", ["single", "seed", "deep-probe", "refresh", "export"])
-def test_subcommand_help(command) -> None:
-    result = CliRunner().invoke(app, [command, "--help"])
+@pytest.mark.parametrize("color", [False, True])
+def test_subcommand_help(command, color, monkeypatch) -> None:
+    monkeypatch.setenv("FORCE_COLOR", "1" if color else "0")
+    result = CliRunner().invoke(app, [command, "--help"], color=color)
     assert result.exit_code == 0, result.output
-    assert "--output-dir" in result.output
+    assert "--output-dir" in Text.from_ansi(result.output).plain
