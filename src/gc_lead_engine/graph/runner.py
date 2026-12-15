@@ -3,8 +3,8 @@ from __future__ import annotations
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 
-from gc_lead_engine.graph.builder import build_contact_graph
 from gc_lead_engine.graph import nodes, routers
+from gc_lead_engine.graph.builder import build_contact_graph
 from gc_lead_engine.models import AgentPolicy, ContactGraphState, Institution, RunResult
 from gc_lead_engine.runtime import RuntimeContext
 
@@ -172,7 +172,9 @@ def _write_checkpoint(
     storage.write_run_checkpoint(state, node_name=node_name, sequence=sequence)
 
 
-def _load_previous_trace_from_runtime(runtime: RuntimeContext | None, state: ContactGraphState) -> None:
+def _load_previous_trace_from_runtime(
+    runtime: RuntimeContext | None, state: ContactGraphState
+) -> None:
     policy = state.get("policy") or AgentPolicy()
     if not policy.use_previous_traces:
         return

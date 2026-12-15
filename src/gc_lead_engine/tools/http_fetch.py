@@ -2,15 +2,15 @@ from __future__ import annotations
 
 import gzip
 import hashlib
-from http.client import InvalidURL
 import zlib
 from contextlib import suppress
+from http.client import InvalidURL
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from gc_lead_engine.models import AgentPolicy, CandidatePage, FailureType, FetchedPage, FetchMethod
-from gc_lead_engine.tools.http_headers import default_http_headers
 from gc_lead_engine.tools.html import extract_title_and_text
+from gc_lead_engine.tools.http_headers import default_http_headers
 from gc_lead_engine.tools.url_utils import normalize_url
 
 
@@ -80,7 +80,9 @@ def fetch_page(candidate: CandidatePage, policy: AgentPolicy, timeout: float = 2
                 ),
             )
             if not fetched.success and policy.allow_playwright:
-                return _fallback_to_playwright(candidate, fetched, timeout=policy.playwright_timeout_seconds)
+                return _fallback_to_playwright(
+                    candidate, fetched, timeout=policy.playwright_timeout_seconds
+                )
             return fetched
     except HTTPError as exc:
         fetched = FetchedPage(
@@ -94,7 +96,9 @@ def fetch_page(candidate: CandidatePage, policy: AgentPolicy, timeout: float = 2
             failure_reason=f"HTTP {exc.code}",
         )
         if exc.code == 403 and policy.allow_playwright:
-            return _fallback_to_playwright(candidate, fetched, timeout=policy.playwright_timeout_seconds)
+            return _fallback_to_playwright(
+                candidate, fetched, timeout=policy.playwright_timeout_seconds
+            )
         return fetched
     except TimeoutError:
         return FetchedPage(

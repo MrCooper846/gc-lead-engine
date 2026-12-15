@@ -20,8 +20,12 @@ def load_institutions_csv(path: str | Path, limit: int | None = None) -> list[In
 
 
 def institution_from_csv_row(row: dict[str, str], *, fallback_index: int) -> Institution:
-    normalized = {str(key or "").strip().lower(): str(value or "").strip() for key, value in row.items()}
-    name = _first(normalized, "name", "institution_name", "organisation", "organization", "company_name")
+    normalized = {
+        str(key or "").strip().lower(): str(value or "").strip() for key, value in row.items()
+    }
+    name = _first(
+        normalized, "name", "institution_name", "organisation", "organization", "company_name"
+    )
     homepage = _first(normalized, "homepage_url", "homepage", "website", "url")
     institution_id = _first(normalized, "id", "institution_id", "openalex_id") or _slugify(name)
     country = _first(normalized, "country_code", "country")

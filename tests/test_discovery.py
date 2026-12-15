@@ -63,7 +63,9 @@ def test_deep_probe_excludes_sports_performance_pages_only_in_deep_probe() -> No
         assert deep_probe_excluded_url(url, policy=AgentPolicy.deep_probe())
 
 
-def test_deep_probe_excludes_finance_and_academic_quality_governance_pages_only_in_deep_probe() -> None:
+def test_deep_probe_excludes_finance_and_academic_quality_governance_pages_only_in_deep_probe() -> (
+    None
+):
     urls = [
         "https://example.ac.uk/international-students/my-finances",
         "https://example.ac.uk/aqs/codes-of-practice/collaborative-partnerships",
@@ -593,7 +595,9 @@ def test_score_candidate_url_penalizes_auth_shell_pages_with_relevant_redirects(
 
 
 def test_discover_candidate_pages_adds_common_paths_and_homepage_links() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     homepage = HomepageResolution(
         institution_id="inst-1",
         input_url="https://example.ac.uk",
@@ -610,7 +614,9 @@ def test_discover_candidate_pages_adds_common_paths_and_homepage_links() -> None
     </html>
     """
 
-    pages = discover_candidate_pages(institution, homepage, AgentPolicy(max_pages=80), homepage_html=html)
+    pages = discover_candidate_pages(
+        institution, homepage, AgentPolicy(max_pages=80), homepage_html=html
+    )
     urls = {page.url for page in pages}
 
     assert "https://example.ac.uk/international" in urls
@@ -624,7 +630,10 @@ def test_discover_candidate_pages_adds_common_paths_and_homepage_links() -> None
     assert "https://example.ac.uk/global/contact-us" in urls
     assert "https://example.ac.uk/about-brookes/partnerships/teaching-partnerships" in urls
     assert "https://example.ac.uk/study/International/local-representatives-near-you.aspx" in urls
-    assert "https://example.ac.uk/study/International/country-specific-information/nigeria.aspx" in urls
+    assert (
+        "https://example.ac.uk/study/International/country-specific-information/nigeria.aspx"
+        in urls
+    )
     assert "https://example.ac.uk/study/international/your-country" in urls
     assert "https://example.ac.uk/study/international-students/your-country/pakistan" in urls
     assert "https://example.ac.uk/study/international-students/your-country/saudi-arabia" in urls
@@ -635,15 +644,32 @@ def test_discover_candidate_pages_adds_common_paths_and_homepage_links() -> None
     assert "https://example.ac.uk/go-global/contact-us" in urls
     assert "https://example.ac.uk/goglobal/contact-us" in urls
     assert "https://example.ac.uk/study-with-us/international/countries/welcome-pakistan" in urls
-    assert "https://example.ac.uk/about/values-vision-strategy/partnerships/school-partnerships" in urls
-    assert "https://example.ac.uk/about/values-vision-strategy/partnerships/school-partnerships/architecture-and-environment/industrial-advisory-board" in urls
-    assert "https://example.ac.uk/about/values-vision-strategy/partnerships/school-partnerships/engineering/deti" in urls
-    assert "https://example.ac.uk/about/values-vision-strategy/partnerships/school-partnerships/education-and-childhood" in urls
-    assert "https://example.ac.uk/about/values-vision-strategy/mental-health-and-wellbeing/student-mental-health-partnerships-project" in urls
+    assert (
+        "https://example.ac.uk/about/values-vision-strategy/partnerships/school-partnerships"
+        in urls
+    )
+    assert (
+        "https://example.ac.uk/about/values-vision-strategy/partnerships/school-partnerships/architecture-and-environment/industrial-advisory-board"
+        in urls
+    )
+    assert (
+        "https://example.ac.uk/about/values-vision-strategy/partnerships/school-partnerships/engineering/deti"
+        in urls
+    )
+    assert (
+        "https://example.ac.uk/about/values-vision-strategy/partnerships/school-partnerships/education-and-childhood"
+        in urls
+    )
+    assert (
+        "https://example.ac.uk/about/values-vision-strategy/mental-health-and-wellbeing/student-mental-health-partnerships-project"
+        in urls
+    )
     assert "https://example.ac.uk/business/academic-partnerships" in urls
     assert "https://example.ac.uk/mathematics-for-ai-in-real-world-systems/partnerships" in urls
     assert "https://example.ac.uk/centre-for-sustainable-soils/about-us/partnerships" in urls
-    assert "https://example.ac.uk/about-rau/partners/global-partners/the-international-office" in urls
+    assert (
+        "https://example.ac.uk/about-rau/partners/global-partners/the-international-office" in urls
+    )
     assert "https://example.ac.uk/about-us/contact-us" in urls
     assert "https://example.ac.uk/ateneo/rapporti-internazionali" not in urls
     assert "https://other.example.com/contact" not in urls
@@ -740,7 +766,10 @@ def test_deep_probe_drops_generic_heuristic_partnership_guesses_but_keeps_real_l
     assert by_url["https://www.example.ac.uk/global/global-partnerships"].source == "heuristic"
     assert "https://www.example.ac.uk/international-partnerships" not in by_url
     assert "https://www.example.ac.uk/partnerships" not in by_url
-    assert by_url["https://www.example.ac.uk/international/global-partnerships"].source == "homepage_link"
+    assert (
+        by_url["https://www.example.ac.uk/international/global-partnerships"].source
+        == "homepage_link"
+    )
 
 
 def test_deep_probe_ranking_prioritizes_contact_pages_over_broad_information_pages() -> None:
@@ -776,7 +805,9 @@ def test_deep_probe_ranking_prioritizes_contact_pages_over_broad_information_pag
     urls = [page.url for page in pages]
 
     assert "https://www.example.ac.uk/study/international/your-country" not in urls
-    assert "https://www.example.ac.uk/study/international-students/your-country/pakistan" not in urls
+    assert (
+        "https://www.example.ac.uk/study/international-students/your-country/pakistan" not in urls
+    )
     assert urls.index("https://www.example.ac.uk/about-us/contact-us") < urls.index(
         "https://www.example.ac.uk/international-admissions"
     )
@@ -831,7 +862,10 @@ def test_deep_probe_keeps_real_links_for_generic_contact_guesses() -> None:
 
     assert by_url["https://www.example.ac.uk/global/contact-us"].source == "homepage_link"
     assert by_url["https://www.example.ac.uk/go-global/contact-us"].source == "homepage_link"
-    assert by_url["https://www.example.ac.uk/study/study-abroad-and-exchanges/contact-us"].source == "homepage_link"
+    assert (
+        by_url["https://www.example.ac.uk/study/study-abroad-and-exchanges/contact-us"].source
+        == "homepage_link"
+    )
 
 
 def test_discover_candidate_pages_adds_leeds_business_partnership_paths() -> None:
@@ -853,8 +887,14 @@ def test_discover_candidate_pages_adds_leeds_business_partnership_paths() -> Non
     urls = {page.url for page in pages}
 
     assert "https://www.leeds.ac.uk/business-partnerships/doc/commercialisation" in urls
-    assert "https://www.leeds.ac.uk/business-partnerships-access-expertise/doc/access-innovate-uk-funding" in urls
-    assert "https://www.leeds.ac.uk/business-partnerships-access-expertise/doc/knowledge-transfer-partnerships" in urls
+    assert (
+        "https://www.leeds.ac.uk/business-partnerships-access-expertise/doc/access-innovate-uk-funding"
+        in urls
+    )
+    assert (
+        "https://www.leeds.ac.uk/business-partnerships-access-expertise/doc/knowledge-transfer-partnerships"
+        in urls
+    )
     assert "https://www.leeds.ac.uk/business-partnerships/doc/recruit-students" in urls
     assert "https://www.leeds.ac.uk/philanthropic-partnerships" in urls
 
@@ -877,7 +917,10 @@ def test_deep_probe_discovery_filters_low_value_business_partnership_paths() -> 
     pages = discover_candidate_pages(institution, homepage, AgentPolicy.deep_probe())
     urls = {page.url for page in pages}
 
-    assert "https://www.leeds.ac.uk/business-partnerships-access-expertise/doc/knowledge-transfer-partnerships" not in urls
+    assert (
+        "https://www.leeds.ac.uk/business-partnerships-access-expertise/doc/knowledge-transfer-partnerships"
+        not in urls
+    )
     assert "https://www.leeds.ac.uk/business-partnerships/doc/recruit-students" not in urls
 
 
@@ -919,7 +962,9 @@ def test_discover_candidate_pages_adds_heriot_watt_partnership_paths() -> None:
 
 
 def test_rank_candidate_pages_preserves_heuristic_paths_when_sitemap_is_large() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     homepage = HomepageResolution(
         institution_id="inst-1",
         input_url="https://example.ac.uk",
@@ -927,10 +972,7 @@ def test_rank_candidate_pages_preserves_heuristic_paths_when_sitemap_is_large() 
         confidence=0.9,
         method="test",
     )
-    sitemap_urls = [
-        f"https://example.ac.uk/global/partnerships/{index}"
-        for index in range(80)
-    ]
+    sitemap_urls = [f"https://example.ac.uk/global/partnerships/{index}" for index in range(80)]
 
     pages = discover_candidate_pages(
         institution,
@@ -941,7 +983,10 @@ def test_rank_candidate_pages_preserves_heuristic_paths_when_sitemap_is_large() 
     urls = {page.url for page in pages}
 
     assert "https://example.ac.uk/international/contact-us" in urls
-    assert "https://example.ac.uk/about/values-vision-strategy/mental-health-and-wellbeing/student-mental-health-partnerships-project" in urls
+    assert (
+        "https://example.ac.uk/about/values-vision-strategy/mental-health-and-wellbeing/student-mental-health-partnerships-project"
+        in urls
+    )
 
 
 def test_discover_candidate_pages_adds_italy_locale_paths_for_italian_institutions() -> None:
@@ -990,7 +1035,9 @@ def test_discover_candidate_pages_adds_korea_locale_paths_for_korean_institution
 
 
 def test_discover_candidate_pages_adds_sitemap_urls() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     homepage = HomepageResolution(
         institution_id="inst-1",
         input_url="https://example.ac.uk",
@@ -1005,14 +1052,20 @@ def test_discover_candidate_pages_adds_sitemap_urls() -> None:
         AgentPolicy(max_pages=50),
         sitemap_urls=["https://example.ac.uk/about/international-partnerships"],
     )
-    page = next(page for page in pages if page.url == "https://example.ac.uk/about/international-partnerships")
+    page = next(
+        page
+        for page in pages
+        if page.url == "https://example.ac.uk/about/international-partnerships"
+    )
 
     assert page.source == "sitemap"
     assert page.reason == "sitemap URL matched discovery terms"
 
 
 def test_discover_candidate_pages_adds_cms_urls() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     homepage = HomepageResolution(
         institution_id="inst-1",
         input_url="https://example.ac.uk",
@@ -1027,14 +1080,20 @@ def test_discover_candidate_pages_adds_cms_urls() -> None:
         AgentPolicy(max_pages=50),
         cms_urls=["https://example.ac.uk/it/contatti/relazioni-internazionali"],
     )
-    page = next(page for page in pages if page.url == "https://example.ac.uk/it/contatti/relazioni-internazionali")
+    page = next(
+        page
+        for page in pages
+        if page.url == "https://example.ac.uk/it/contatti/relazioni-internazionali"
+    )
 
     assert page.source == "cms"
     assert page.reason == "CMS API URL matched discovery terms"
 
 
 def test_rank_candidate_pages_avoids_failed_urls_by_default() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     homepage = HomepageResolution(
         institution_id="inst-1",
         input_url="https://example.ac.uk",
@@ -1055,7 +1114,9 @@ def test_rank_candidate_pages_avoids_failed_urls_by_default() -> None:
 
 
 def test_rank_candidate_pages_penalizes_failed_urls_when_retry_allowed() -> None:
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
     homepage = HomepageResolution(
         institution_id="inst-1",
         input_url="https://example.ac.uk",

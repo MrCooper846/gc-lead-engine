@@ -15,7 +15,7 @@ def normalize_url(url: str, *, base_url: str | None = None) -> str:
     if "@" in parsed.netloc:
         return ""
     try:
-        parsed.port
+        _ = parsed.port  # Access validates malformed or out-of-range ports.
     except ValueError:
         return ""
     path = parsed.path or ""

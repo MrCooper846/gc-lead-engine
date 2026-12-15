@@ -20,7 +20,9 @@ CRM_FIELDS = [
 ]
 
 
-def write_crm_csv(result: RunResult, output_path: str | Path, website: str = "", country: str = "") -> Path:
+def write_crm_csv(
+    result: RunResult, output_path: str | Path, website: str = "", country: str = ""
+) -> Path:
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as handle:
@@ -31,7 +33,9 @@ def write_crm_csv(result: RunResult, output_path: str | Path, website: str = "",
     return path
 
 
-def crm_csv_row(result: RunResult, contact: Contact, *, website: str = "", country: str = "") -> dict[str, str]:
+def crm_csv_row(
+    result: RunResult, contact: Contact, *, website: str = "", country: str = ""
+) -> dict[str, str]:
     notes = []
     if contact.score_reason:
         notes.append(contact.score_reason)

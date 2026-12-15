@@ -162,7 +162,9 @@ def test_dedupe_contacts_prefers_person_name_over_placeholder_email_name() -> No
 def test_dedupe_contacts_keeps_distinct_emailless_people_after_email_merge() -> None:
     contacts = [
         Contact(institution_id="inst-1", name="Alex Example", role="Director", confidence=0.7),
-        Contact(institution_id="inst-1", name="Alex Example", email="alex@example.ac.uk", confidence=0.8),
+        Contact(
+            institution_id="inst-1", name="Alex Example", email="alex@example.ac.uk", confidence=0.8
+        ),
         Contact(institution_id="inst-1", name="Sam Example", role="Manager", confidence=0.7),
     ]
 

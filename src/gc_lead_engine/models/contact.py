@@ -79,7 +79,7 @@ class Contact(BaseModel):
         return output
 
     @model_validator(mode="after")
-    def ensure_source_urls_include_evidence(self) -> "Contact":
+    def ensure_source_urls_include_evidence(self) -> Contact:
         urls = list(self.source_urls)
         seen = set(urls)
         for item in self.evidence:

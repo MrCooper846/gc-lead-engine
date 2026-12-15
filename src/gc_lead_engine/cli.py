@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Annotated
 
 import typer
 
@@ -25,22 +26,23 @@ def _version_callback(value: bool) -> None:
 
 @app.callback()
 def main(
-    version: bool = typer.Option(
-        False,
-        "--version",
-        callback=_version_callback,
-        is_eager=True,
-        help="Show the package version.",
-    ),
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version", callback=_version_callback, is_eager=True, help="Show the package version."
+        ),
+    ] = False,
 ) -> None:
     """Run contact discovery, refresh, deep-probe, and export workflows."""
 
 
 @app.command()
 def single(
-    name: str = typer.Option(..., help="Institution name."),
-    homepage: str = typer.Option(..., help="Institution homepage URL."),
-    output_dir: Path = typer.Option(Path("."), help="Directory for .storage and run outputs."),
+    name: Annotated[str, typer.Option(help="Institution name.")],
+    homepage: Annotated[str, typer.Option(help="Institution homepage URL.")],
+    output_dir: Annotated[
+        Path, typer.Option(help="Directory for .storage and run outputs.")
+    ] = Path("."),
 ) -> None:
     """Run one institution through the contact graph."""
     institution = Institution(
@@ -63,10 +65,14 @@ def single(
 
 @app.command()
 def seed(
-    country: str = typer.Option(..., help="ISO country code for OpenAlex seeding."),
-    limit: int | None = typer.Option(None, min=1, help="Maximum institutions to load."),
-    output_dir: Path = typer.Option(Path("."), help="Directory for .storage and run outputs."),
-    concurrency: int = typer.Option(1, min=1, help="Institutions to process concurrently."),
+    country: Annotated[str, typer.Option(help="ISO country code for OpenAlex seeding.")],
+    limit: Annotated[int | None, typer.Option(min=1, help="Maximum institutions to load.")] = None,
+    output_dir: Annotated[
+        Path, typer.Option(help="Directory for .storage and run outputs.")
+    ] = Path("."),
+    concurrency: Annotated[
+        int, typer.Option(min=1, help="Institutions to process concurrently.")
+    ] = 1,
 ) -> None:
     """Seed institutions from a target source."""
     if concurrency > 1:
@@ -91,8 +97,10 @@ def seed(
 
 @app.command("deep-probe")
 def deep_probe(
-    limit: int = typer.Option(20, min=1, help="Maximum queued institutions to process."),
-    output_dir: Path = typer.Option(Path("."), help="Directory containing .storage and runs."),
+    limit: Annotated[int, typer.Option(min=1, help="Maximum queued institutions to process.")] = 20,
+    output_dir: Annotated[
+        Path, typer.Option(help="Directory containing .storage and runs.")
+    ] = Path("."),
 ) -> None:
     """Retry institutions that need slower/deeper discovery."""
     summary = run_deep_probe_queue(limit=limit, output_dir=output_dir)
@@ -109,9 +117,15 @@ def deep_probe(
 
 @app.command()
 def refresh(
-    input_path: Path = typer.Option(..., "--input", help="CSV/list of institutions to refresh."),
-    limit: int | None = typer.Option(None, min=1, help="Maximum institutions to refresh."),
-    output_dir: Path = typer.Option(Path("."), help="Directory containing .storage and runs."),
+    input_path: Annotated[
+        Path, typer.Option("--input", help="CSV/list of institutions to refresh.")
+    ],
+    limit: Annotated[
+        int | None, typer.Option(min=1, help="Maximum institutions to refresh.")
+    ] = None,
+    output_dir: Annotated[
+        Path, typer.Option(help="Directory containing .storage and runs.")
+    ] = Path("."),
 ) -> None:
     """Refresh previously discovered contacts."""
     summary = refresh_from_csv(input_path, limit=limit, output_dir=output_dir)
@@ -128,13 +142,19 @@ def refresh(
 
 @app.command()
 def export(
-    run_id: str = typer.Option(..., help="Run ID to export."),
-    format: str = typer.Option(
-        "csv",
-        help="Export format: csv, json, crm, odoo-staging, or extraction-diagnostics.",
-    ),
-    output_dir: Path = typer.Option(Path("."), help="Directory containing .storage and runs."),
-    destination: Path | None = typer.Option(None, help="Optional destination directory for export file."),
+    run_id: Annotated[str, typer.Option(help="Run ID to export.")],
+    format: Annotated[
+        str,
+        typer.Option(
+            help="Export format: csv, json, crm, odoo-staging, or extraction-diagnostics."
+        ),
+    ] = "csv",
+    output_dir: Annotated[
+        Path, typer.Option(help="Directory containing .storage and runs.")
+    ] = Path("."),
+    destination: Annotated[
+        Path | None, typer.Option(help="Optional destination directory for export file.")
+    ] = None,
 ) -> None:
     """Export stored run results."""
     try:

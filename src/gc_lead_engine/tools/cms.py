@@ -12,6 +12,7 @@ from gc_lead_engine.tools.discovery import score_candidate_url
 from gc_lead_engine.tools.http_headers import default_http_headers
 from gc_lead_engine.tools.url_utils import normalize_url, same_site
 
+
 def discover_cms_urls(
     site_url: str,
     policy: AgentPolicy,
@@ -83,7 +84,9 @@ def _read_cms_candidate_urls(endpoint_url: str, *, timeout: float) -> list[str]:
 
 
 def _read_json(url: str, *, timeout: float) -> object | None:
-    request = Request(url, headers={**default_http_headers(), "Accept": "application/json,*/*;q=0.8"})
+    request = Request(
+        url, headers={**default_http_headers(), "Accept": "application/json,*/*;q=0.8"}
+    )
     try:
         with urlopen(request, timeout=timeout) as response:
             raw = response.read()

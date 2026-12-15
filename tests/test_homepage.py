@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from urllib.error import HTTPError
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 from gc_lead_engine.graph import nodes
 from gc_lead_engine.models import Institution
@@ -18,7 +17,9 @@ def test_resolve_homepage_uses_browser_like_headers(monkeypatch) -> None:
 
     monkeypatch.setattr(homepage, "urlopen", fake_urlopen)
 
-    result = homepage.resolve_homepage(Institution(id="inst-1", name="Example", homepage_url="example.it"))
+    result = homepage.resolve_homepage(
+        Institution(id="inst-1", name="Example", homepage_url="example.it")
+    )
 
     assert result.resolved_url == "https://example.it"
     assert "Mozilla/5.0" in seen_requests[0].get_header("User-agent")
@@ -26,7 +27,9 @@ def test_resolve_homepage_uses_browser_like_headers(monkeypatch) -> None:
     assert "it;q=0.8" in seen_requests[0].get_header("Accept-language")
 
 
-def test_resolve_homepage_recovers_missing_homepage_from_official_country_domain(monkeypatch) -> None:
+def test_resolve_homepage_recovers_missing_homepage_from_official_country_domain(
+    monkeypatch,
+) -> None:
     seen_urls = []
 
     def fake_urlopen(request: object, timeout: float) -> FakeResponse:
@@ -65,13 +68,20 @@ def test_resolve_homepage_replaces_dead_homepage_with_validated_official_guess(m
     monkeypatch.setattr(homepage, "urlopen", fake_urlopen)
 
     result = homepage.resolve_homepage(
-        Institution(id="inst-1", name="Aston University", country_code="GB", homepage_url="https://bad.example")
+        Institution(
+            id="inst-1",
+            name="Aston University",
+            country_code="GB",
+            homepage_url="https://bad.example",
+        )
     )
 
     assert result.resolved_url == "https://www.aston.ac.uk"
     assert result.method == "recovered_official_domain"
     assert result.recovery_attempts[0]["candidate_url"] == "https://bad.example"
-    assert any(item["candidate_url"] == "https://www.aston.ac.uk" for item in result.recovery_attempts)
+    assert any(
+        item["candidate_url"] == "https://www.aston.ac.uk" for item in result.recovery_attempts
+    )
 
 
 def test_resolve_homepage_keeps_blocked_provided_academic_domain(monkeypatch) -> None:
@@ -139,13 +149,28 @@ def test_resolve_homepage_recovers_after_provided_404(monkeypatch) -> None:
 
 
 def test_homepage_domain_similarity_uses_registered_academic_domain() -> None:
-    assert homepage._registered_domain("https://international.example.ac.uk/path") == "example.ac.uk"
-    assert homepage._domain_name_similarity("Example University", "https://international.example.ac.uk") >= 0.8
+    assert (
+        homepage._registered_domain("https://international.example.ac.uk/path") == "example.ac.uk"
+    )
+    assert (
+        homepage._domain_name_similarity(
+            "Example University", "https://international.example.ac.uk"
+        )
+        >= 0.8
+    )
 
 
 def test_homepage_domain_similarity_handles_abbreviations_and_fuzzy_names() -> None:
-    assert homepage._domain_name_similarity("Cardiff Metropolitan University", "https://www.cardiffmet.ac.uk") >= 0.8
-    assert homepage._domain_name_similarity("Birmingham City University", "https://www.bcu.ac.uk") >= 0.8
+    assert (
+        homepage._domain_name_similarity(
+            "Cardiff Metropolitan University", "https://www.cardiffmet.ac.uk"
+        )
+        >= 0.8
+    )
+    assert (
+        homepage._domain_name_similarity("Birmingham City University", "https://www.bcu.ac.uk")
+        >= 0.8
+    )
 
 
 def test_resolve_homepage_rejects_social_vendor_domain(monkeypatch) -> None:
@@ -158,7 +183,12 @@ def test_resolve_homepage_rejects_social_vendor_domain(monkeypatch) -> None:
     monkeypatch.setattr(homepage, "urlopen", fake_urlopen)
 
     result = homepage.resolve_homepage(
-        Institution(id="inst-1", name="XY", country_code="GB", homepage_url="https://www.linkedin.com/school/xy")
+        Institution(
+            id="inst-1",
+            name="XY",
+            country_code="GB",
+            homepage_url="https://www.linkedin.com/school/xy",
+        )
     )
 
     assert result.resolved_url is None

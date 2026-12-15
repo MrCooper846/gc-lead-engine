@@ -71,7 +71,9 @@ def route_after_agentic_probe(state: ContactGraphState) -> str:
         return "score_contacts"
     if state.get("page_queue"):
         return "fetch_pages"
-    approved_with_email = [contact for contact in state.get("approved_contacts", []) if contact.email]
+    approved_with_email = [
+        contact for contact in state.get("approved_contacts", []) if contact.email
+    ]
     if approved_with_email:
         return "finalise_success"
     return "finalise_empty_or_deep_probe"

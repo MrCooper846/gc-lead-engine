@@ -114,7 +114,10 @@ def test_named_contact_table_rows_with_th_cells_keep_each_row_position() -> None
     contacts = extract_contacts_from_page(_institution(), page, AgentPolicy())
     by_email = {item.email: item for item in contacts}
 
-    assert by_email["c.pearson@example.ac.uk"].role == "Senior International Partnerships Development Officer"
+    assert (
+        by_email["c.pearson@example.ac.uk"].role
+        == "Senior International Partnerships Development Officer"
+    )
     assert by_email["r.wang@example.ac.uk"].role == "Country Manager of China"
 
 
@@ -218,7 +221,9 @@ def test_profile_link_without_email_creates_medium_low_named_candidate() -> None
     assert contact.email is None
     assert contact.role == "International Partnerships Officer"
     assert 0.35 <= contact.confidence < 0.65
-    profile_evidence = [item for item in contact.evidence if item.extraction_method == "profile_link"]
+    profile_evidence = [
+        item for item in contact.evidence if item.extraction_method == "profile_link"
+    ]
     assert profile_evidence
     assert profile_evidence[0].source_url.endswith("/staff/lina-ahmed")
 
@@ -260,7 +265,9 @@ def test_scoring_favours_international_admissions_recruitment_roles() -> None:
     )
     contacts = extract_contacts_from_page(_institution(), page, AgentPolicy())
 
-    approved, rejected = score_contacts(_institution(), contacts, AgentPolicy(min_contact_confidence=0.65))
+    approved, rejected = score_contacts(
+        _institution(), contacts, AgentPolicy(min_contact_confidence=0.65)
+    )
 
     assert rejected == []
     assert approved[0].status == ContactStatus.QUALIFIED

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import urllib.error
@@ -73,6 +74,7 @@ def extract_contacts_with_llm(
             ),
         )
     except Exception as exc:  # pragma: no cover - exact network errors are environment-specific.
+        logging.getLogger(__name__).exception("LLM extraction failed")
         return LLMExtractionResult(
             audit=LLMExtractionAudit(
                 source_url=source_url,
@@ -177,7 +179,9 @@ def _contacts_from_response(
                 evidence=[
                     ContactEvidence(
                         source_url=source_url,
-                        evidence_type=EvidenceType.STAFF_PROFILE if name else EvidenceType.PAGE_TEXT,
+                        evidence_type=EvidenceType.STAFF_PROFILE
+                        if name
+                        else EvidenceType.PAGE_TEXT,
                         extraction_method="llm_contact_extraction",
                         snippet=snippet,
                         confidence=confidence,

@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass, field
-from html.parser import HTMLParser
 from html import unescape
+from html.parser import HTMLParser
 from urllib.parse import unquote, urlparse
 
 from gc_lead_engine.models import (
@@ -84,7 +85,9 @@ NAME_FRAGMENT_RE = re.compile(
 )
 PROFILE_LINK_RE = re.compile(r"(staff|profile|person|people|directory|team)", re.IGNORECASE)
 BLOCK_HINT_RE = re.compile(r"(staff|profile|person|people|team|contact|directory)", re.IGNORECASE)
-DEPARTMENT_RE = re.compile(r"\b(department|faculty|school|college|office|division|directorate)\b", re.IGNORECASE)
+DEPARTMENT_RE = re.compile(
+    r"\b(department|faculty|school|college|office|division|directorate)\b", re.IGNORECASE
+)
 MAX_ROLE_LENGTH = 120
 MAX_ROLE_WORDS = 14
 ROLE_PREFIX_TERMS = {
@@ -189,7 +192,9 @@ def extract_contacts_from_page_with_stats(
     named_contacts = [contact for contact in contacts if contact.name]
     stats.named_contacts_created = len(named_contacts)
     stats.named_contacts_with_email = len([contact for contact in named_contacts if contact.email])
-    stats.named_contacts_without_email = len([contact for contact in named_contacts if not contact.email])
+    stats.named_contacts_without_email = len(
+        [contact for contact in named_contacts if not contact.email]
+    )
     return contacts, stats
 
 
@@ -201,7 +206,11 @@ def extract_person_blocks(*, html: str, text: str, source_url: str) -> list[Pers
         blocks.extend(_extract_heading_sibling_blocks(tree, source_url))
         blocks.extend(_extract_table_row_blocks(tree, source_url))
         blocks.extend(_extract_profile_link_blocks(tree, source_url))
-    blocks.extend(_extract_email_context_blocks(text or _html_text(tree) if tree is not None else text, source_url))
+    blocks.extend(
+        _extract_email_context_blocks(
+            text or _html_text(tree) if tree is not None else text, source_url
+        )
+    )
     return _dedupe_person_blocks(blocks)
 
 
@@ -219,7 +228,9 @@ def _iter_email_evidence(
             continue
         email = normalize_email(unquote(parsed.path))
         if email:
-            _append_unique(evidence, seen, email, EvidenceType.MAILTO, "mailto", anchor_text or href)
+            _append_unique(
+                evidence, seen, email, EvidenceType.MAILTO, "mailto", anchor_text or href
+            )
 
     for source, method in _email_regex_sources(html, text):
         for match in EMAIL_RE.finditer(source or ""):
@@ -264,9 +275,9 @@ def _email_regex_sources(html: str, text: str) -> list[tuple[str, str]]:
 class _HtmlNode:
     tag: str
     attrs: dict[str, str] = field(default_factory=dict)
-    children: list["_HtmlNode"] = field(default_factory=list)
+    children: list[_HtmlNode] = field(default_factory=list)
     text_parts: list[str] = field(default_factory=list)
-    parent: "_HtmlNode | None" = None
+    parent: _HtmlNode | None = None
 
 
 class _TreeParser(HTMLParser):
@@ -334,7 +345,9 @@ def _node_links(node: _HtmlNode, source_url: str) -> list[tuple[str, str]]:
     links: list[tuple[str, str]] = []
     for current in _walk(node):
         if current.tag == "a" and current.attrs.get("href"):
-            links.append((normalize_url(current.attrs["href"], base_url=source_url), _node_text(current)))
+            links.append(
+                (normalize_url(current.attrs["href"], base_url=source_url), _node_text(current))
+            )
     return [(href, text) for href, text in links if href]
 
 
@@ -384,7 +397,9 @@ def _extract_heading_sibling_blocks(root: _HtmlNode, source_url: str) -> list[Pe
         siblings = node.parent.children if node.parent else []
         index = next((idx for idx, sibling in enumerate(siblings) if sibling is node), -1)
         nearby_nodes = siblings[index + 1 : index + 5] if index >= 0 else []
-        raw_text = clean_contact_text(" ".join([heading, *(_node_text(item) for item in nearby_nodes)]))
+        raw_text = clean_contact_text(
+            " ".join([heading, *(_node_text(item) for item in nearby_nodes)])
+        )
         links: list[tuple[str, str]] = []
         for item in nearby_nodes:
             links.extend(_node_links(item, source_url))
@@ -408,7 +423,9 @@ def _extract_heading_sibling_blocks(root: _HtmlNode, source_url: str) -> list[Pe
                 phone=extract_phone(raw_text),
                 department=extract_department(raw_text),
                 profile_url=profile_url,
-                confidence=_person_block_confidence(name=heading, role=role, email=email, profile_url=profile_url),
+                confidence=_person_block_confidence(
+                    name=heading, role=role, email=email, profile_url=profile_url
+                ),
                 extraction_method="heading_sibling",
                 evidence_reason="person-like heading with nearby contact context",
             )
@@ -455,7 +472,9 @@ def _extract_email_context_blocks(text: str, source_url: str) -> list[PersonBloc
                 email=email,
                 phone=extract_phone(raw_text),
                 department=extract_department(raw_text),
-                confidence=_person_block_confidence(name=name, role=role, email=email, profile_url=None),
+                confidence=_person_block_confidence(
+                    name=name, role=role, email=email, profile_url=None
+                ),
                 extraction_method="email_context_window",
                 evidence_reason="email with local name/role context",
             )
@@ -503,7 +522,13 @@ def _block_from_table_row(
     raw_text = clean_contact_text(" ".join(values))
     if not raw_text:
         return None
-    fields: dict[str, str | None] = {"name": None, "role": None, "email": None, "phone": None, "department": None}
+    fields: dict[str, str | None] = {
+        "name": None,
+        "role": None,
+        "email": None,
+        "phone": None,
+        "department": None,
+    }
     for index, value in enumerate(values):
         header = headers[index] if index < len(headers) else ""
         lowered = header.lower()
@@ -513,7 +538,12 @@ def _block_from_table_row(
             fields["phone"] = extract_phone(value)
         elif "role" in lowered or "title" in lowered or "position" in lowered:
             fields["role"] = clean_contact_text(value)
-        elif "department" in lowered or "faculty" in lowered or "school" in lowered or "area" in lowered:
+        elif (
+            "department" in lowered
+            or "faculty" in lowered
+            or "school" in lowered
+            or "area" in lowered
+        ):
             fields["department"] = clean_contact_text(value)
         elif "name" in lowered:
             fields["name"] = clean_contact_text(value)
@@ -533,7 +563,9 @@ def _block_from_table_row(
     if name and email and not email_matches_name(email, name):
         name = None
     profile_url = _profile_url_from_links(_node_links(row, source_url))
-    if not (name or email) or not (fields["role"] or role_relevance_score(raw_text) > 0 or profile_url):
+    if not (name or email) or not (
+        fields["role"] or role_relevance_score(raw_text) > 0 or profile_url
+    ):
         return None
     return PersonBlock(
         source_url=source_url,
@@ -583,7 +615,9 @@ def _block_from_text_and_links(
         name = None
     if not (name or email) or not (role or profile_url or role_relevance_score(raw_text) > 0):
         return None
-    confidence = _person_block_confidence(name=name, role=role, email=email, profile_url=profile_url)
+    confidence = _person_block_confidence(
+        name=name, role=role, email=email, profile_url=profile_url
+    )
     if email:
         confidence = max(base_confidence, confidence)
     return PersonBlock(
@@ -697,7 +731,9 @@ def _cleanup_role_against_name_email(
             right = cleaned[index + len(name) :]
             cleaned = right if role_relevance_score(right) >= role_relevance_score(left) else left
     if email:
-        local_tokens = [token for token in re.split(r"[^a-z]+", email.split("@", 1)[0].lower()) if token]
+        local_tokens = [
+            token for token in re.split(r"[^a-z]+", email.split("@", 1)[0].lower()) if token
+        ]
         if len(local_tokens) >= 2:
             initial = local_tokens[0]
             surname = local_tokens[-1]
@@ -707,7 +743,9 @@ def _cleanup_role_against_name_email(
                 cleaned,
                 flags=re.IGNORECASE,
             )
-            cleaned = re.sub(rf"\b[A-Z][A-Za-z'.-]*\s+{re.escape(surname)}\b", "", cleaned, flags=re.IGNORECASE)
+            cleaned = re.sub(
+                rf"\b[A-Z][A-Za-z'.-]*\s+{re.escape(surname)}\b", "", cleaned, flags=re.IGNORECASE
+            )
             cleaned = re.sub(
                 rf"\b{re.escape(initial)}\.?\s*{re.escape(surname)}\b",
                 "",
@@ -897,10 +935,18 @@ def _better_role(left: str | None, right: str | None) -> str | None:
         return left_clean
     if left_clean.lower() in right_clean.lower() and len(right_clean) > len(left_clean):
         extra = right_clean.lower().replace(left_clean.lower(), "", 1)
-        return right_clean if any(marker in extra for marker in ("(", "/", "-", "region", "asia", "europe")) else left_clean
+        return (
+            right_clean
+            if any(marker in extra for marker in ("(", "/", "-", "region", "asia", "europe"))
+            else left_clean
+        )
     if right_clean.lower() in left_clean.lower() and len(left_clean) > len(right_clean):
         extra = left_clean.lower().replace(right_clean.lower(), "", 1)
-        return left_clean if any(marker in extra for marker in ("(", "/", "-", "region", "asia", "europe")) else right_clean
+        return (
+            left_clean
+            if any(marker in extra for marker in ("(", "/", "-", "region", "asia", "europe"))
+            else right_clean
+        )
     if role_relevance_score(right_clean) > role_relevance_score(left_clean):
         return right_clean
     return left_clean
@@ -927,8 +973,7 @@ def _sanitize_role_text(role: str | None) -> str | None:
 
 def normalize_email(value: str) -> str:
     candidate = unescape(str(value or "")).strip().lower()
-    if candidate.startswith("mailto:"):
-        candidate = candidate[7:]
+    candidate = candidate.removeprefix("mailto:")
     candidate = re.sub(r"^(?:u00[0-9a-f]{2})+", "", candidate)
     candidate = candidate.split("?", 1)[0].strip(".,;:()[]<>\"'")
     if re.search(r"\.(?:png|jpe?g|gif|svg|webp|ico|css|js|woff2?|ttf|eot)$", candidate):
@@ -986,7 +1031,10 @@ def role_relevance_score(text: str) -> float:
     )
     if any(term in lowered for term in strong_terms):
         score += 0.22
-    if re.search(r"\b(international|global|partnership|partnerships|mobility|exchange|admissions|recruitment)\b", lowered):
+    if re.search(
+        r"\b(international|global|partnership|partnerships|mobility|exchange|admissions|recruitment)\b",
+        lowered,
+    ):
         score += 0.10
     if re.search(r"\b(director|head|manager|officer|coordinator|advisor|adviser)\b", lowered):
         score += 0.08
@@ -1069,14 +1117,41 @@ class _TextTokenParser(HTMLParser):
         self._current: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag.lower() in {"br", "p", "div", "li", "h1", "h2", "h3", "h4", "h5", "tr", "td", "th", "strong"}:
+        if tag.lower() in {
+            "br",
+            "p",
+            "div",
+            "li",
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "tr",
+            "td",
+            "th",
+            "strong",
+        }:
             self._flush()
         for name, value in attrs:
             if name.lower() in {"title", "aria-label"} and value:
                 self.tokens.append(normalize_space(value))
 
     def handle_endtag(self, tag: str) -> None:
-        if tag.lower() in {"a", "p", "div", "li", "h1", "h2", "h3", "h4", "h5", "td", "th", "strong"}:
+        if tag.lower() in {
+            "a",
+            "p",
+            "div",
+            "li",
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "td",
+            "th",
+            "strong",
+        }:
             self._flush()
 
     def handle_data(self, data: str) -> None:
@@ -1102,6 +1177,7 @@ def _html_text_tokens(context: str) -> list[str]:
         parser.feed(context)
         parser.close()
     except Exception:
+        logging.getLogger(__name__).exception("HTML token extraction failed")
         return []
     return _compact_context_tokens(parser.tokens)
 
@@ -1230,9 +1306,13 @@ def _compact_role_fragment(value: str) -> str | None:
     ):
         return None
     office_match = re.search(r"(?i)\b(international|global)\s+office\b", text)
-    if office_match and _looks_like_page_text_role(text) and re.search(
-        r"(?i)\b(address|floor|highway|hunter street|level\s+\d|office no|united kingdom)\b",
-        text,
+    if (
+        office_match
+        and _looks_like_page_text_role(text)
+        and re.search(
+            r"(?i)\b(address|floor|highway|hunter street|level\s+\d|office no|united kingdom)\b",
+            text,
+        )
     ):
         return f"{office_match.group(1).title()} Office"
     title_match = ROLE_TITLE_RE.search(text)
@@ -1310,9 +1390,7 @@ def _title_text_with_relevant_prefix(text: str, title_start: int) -> str:
     title_text = text[title_start:]
     prefix = text[:title_start].rsplit(",", 1)[-1]
     prefix_words = [
-        word.strip(" ,;:-()[]")
-        for word in prefix.split()[-4:]
-        if word.strip(" ,;:-()[]")
+        word.strip(" ,;:-()[]") for word in prefix.split()[-4:] if word.strip(" ,;:-()[]")
     ]
     relevant_prefix = []
     for word in reversed(prefix_words):
@@ -1338,14 +1416,14 @@ def _role_shape_is_reasonable(value: str) -> bool:
         return False
     if re.search(r"<|/>|\b(?:src|alt|class|href)\s*=|/WEB-INF|fnctId=", text, flags=re.IGNORECASE):
         return False
-    if _looks_like_page_text_role(text) and not ROLE_TITLE_RE.search(text):
-        return False
-    return True
+    return not (_looks_like_page_text_role(text) and not ROLE_TITLE_RE.search(text))
 
 
 def _looks_like_page_text_role(value: str) -> bool:
     text = normalize_space(value)
-    if re.search(r"(?i)^(in many instances|it will be sent|the international office of your)\b", text):
+    if re.search(
+        r"(?i)^(in many instances|it will be sent|the international office of your)\b", text
+    ):
         return True
     return bool(ROLE_PAGE_TEXT_RE.search(text)) or len(re.findall(r"\b[A-Z][a-z]{3,}\b", text)) > 12
 

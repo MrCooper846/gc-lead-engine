@@ -1,7 +1,11 @@
 from __future__ import annotations
 
 from gc_lead_engine.models import AgentPolicy, EvidenceType, FetchedPage, Institution
-from gc_lead_engine.tools.contact_extract import extract_contacts_from_page, extract_role, normalize_email
+from gc_lead_engine.tools.contact_extract import (
+    extract_contacts_from_page,
+    extract_role,
+    normalize_email,
+)
 
 
 def test_normalize_email() -> None:
@@ -86,7 +90,10 @@ def test_extract_contacts_from_encoded_html_and_javascript_strings() -> None:
         "erasmus@example.ac.uk",
         "partnerships@example.ac.uk",
     }.issubset(by_email)
-    assert by_email["international@example.ac.uk"].evidence[0].extraction_method == "decoded_html_regex"
+    assert (
+        by_email["international@example.ac.uk"].evidence[0].extraction_method
+        == "decoded_html_regex"
+    )
     assert by_email["erasmus@example.ac.uk"].evidence[0].extraction_method == "decoded_html_regex"
 
 
@@ -118,10 +125,7 @@ def test_extract_heading_siblings_uses_node_identity_without_recursion_error() -
         html += (
             f"<div><h3>Person {index}</h3>"
             "<p>International office</p>"
-            "<div>" * 8
-            + "nested"
-            + "</div>" * 8
-            + "</div>"
+            "<div>" * 8 + "nested" + "</div>" * 8 + "</div>"
         )
     html += (
         "<h3>Jane Example</h3>"
@@ -354,7 +358,9 @@ def test_contact_heading_fragments_are_not_kept_as_names() -> None:
         )
 
         contacts = extract_contacts_from_page(
-            Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.kr"),
+            Institution(
+                id="inst-1", name="Example University", homepage_url="https://example.ac.kr"
+            ),
             page,
             AgentPolicy(),
         )
@@ -377,7 +383,9 @@ def test_extract_role_rejects_uk_page_prose_fragments() -> None:
         is None
     )
     assert (
-        extract_role("For any further questions regarding undergraduate courses, please contact our Admissions Office")
+        extract_role(
+            "For any further questions regarding undergraduate courses, please contact our Admissions Office"
+        )
         is None
     )
     assert (
@@ -390,7 +398,9 @@ def test_extract_role_rejects_uk_page_prose_fragments() -> None:
 
 def test_extract_role_compacts_uk_office_address_fragments() -> None:
     assert (
-        extract_role("The International Office The University of Buckingham Hunter Street Buckingham MK18")
+        extract_role(
+            "The International Office The University of Buckingham Hunter Street Buckingham MK18"
+        )
         == "International Office"
     )
     assert (
@@ -401,7 +411,9 @@ def test_extract_role_compacts_uk_office_address_fragments() -> None:
 
 def test_extract_role_splits_title_before_uk_prose_markers() -> None:
     assert (
-        extract_role("Partnerships Advisor (supporting Imperial Global India) Engaged by OneStep Global")
+        extract_role(
+            "Partnerships Advisor (supporting Imperial Global India) Engaged by OneStep Global"
+        )
         == "Partnerships Advisor (supporting Imperial Global India)"
     )
     assert (
@@ -411,7 +423,9 @@ def test_extract_role_splits_title_before_uk_prose_markers() -> None:
         == "Head of International Office Operations"
     )
     assert (
-        extract_role("Vice Chancellor (China Programmes) Dr Esther Wilkinson, Director of Innovation")
+        extract_role(
+            "Vice Chancellor (China Programmes) Dr Esther Wilkinson, Director of Innovation"
+        )
         == "Vice Chancellor (China Programmes)"
     )
 
@@ -470,11 +484,18 @@ def test_extract_person_without_email_only_when_policy_allows() -> None:
         success=True,
         text="Alex Example is Director of International Partnerships and works with global partners.",
     )
-    institution = Institution(id="inst-1", name="Example University", homepage_url="https://example.ac.uk")
+    institution = Institution(
+        id="inst-1", name="Example University", homepage_url="https://example.ac.uk"
+    )
 
-    assert extract_contacts_from_page(institution, page, AgentPolicy(allow_email_inference=False)) == []
+    assert (
+        extract_contacts_from_page(institution, page, AgentPolicy(allow_email_inference=False))
+        == []
+    )
 
-    contacts = extract_contacts_from_page(institution, page, AgentPolicy(allow_email_inference=True))
+    contacts = extract_contacts_from_page(
+        institution, page, AgentPolicy(allow_email_inference=True)
+    )
 
     assert contacts
     assert contacts[0].candidate_status == "person_without_email"

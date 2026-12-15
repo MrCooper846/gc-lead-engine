@@ -17,10 +17,10 @@ from gc_lead_engine.models import (
     RunMode,
     RunResult,
 )
+from gc_lead_engine.models.time import utc_now
 from gc_lead_engine.runtime import RuntimeContext
 from gc_lead_engine.storage import LocalStorage
 from gc_lead_engine.tools.contact_extract import ExtractionStats
-from gc_lead_engine.models.time import utc_now
 
 
 def _llm_audit(index: int) -> LLMExtractionAudit:
@@ -174,9 +174,13 @@ def test_deep_probe_empty_llm_budget_exhausted_does_not_requeue() -> None:
                 homepage_url="https://example.ac.uk",
             ),
             "policy": policy,
-            "llm_extraction_audits": [_llm_audit(index) for index in range(policy.llm_max_pages_per_run)],
+            "llm_extraction_audits": [
+                _llm_audit(index) for index in range(policy.llm_max_pages_per_run)
+            ],
             "page_queue": [
-                CandidatePage(institution_id="inst-1", url="https://example.ac.uk/more", source="test")
+                CandidatePage(
+                    institution_id="inst-1", url="https://example.ac.uk/more", source="test"
+                )
             ],
             "approved_contacts": [],
         }
@@ -198,7 +202,9 @@ def test_deep_probe_empty_recent_blocked_fetches_do_not_requeue() -> None:
             ),
             "policy": AgentPolicy.deep_probe(),
             "page_queue": [
-                CandidatePage(institution_id="inst-1", url="https://example.ac.uk/more", source="test")
+                CandidatePage(
+                    institution_id="inst-1", url="https://example.ac.uk/more", source="test"
+                )
             ],
             "approved_contacts": [],
             "page_visits": [
@@ -618,10 +624,7 @@ def test_extract_contacts_skips_known_email_contact_on_mixed_page(monkeypatch) -
                     url="https://example.ac.uk/international",
                     final_url="https://example.ac.uk/international",
                     success=True,
-                    text=(
-                        "Alex Example alex@example.ac.uk. "
-                        "Sam Example sam@example.ac.uk."
-                    ),
+                    text=("Alex Example alex@example.ac.uk. Sam Example sam@example.ac.uk."),
                 )
             ],
         }
@@ -655,7 +658,9 @@ def test_extract_contacts_skips_known_email_contact_on_mixed_page(monkeypatch) -
     assert output["trace"][-1].data["skipped_known_email_contacts"] == 1
 
 
-def test_extract_contacts_keeps_known_email_contact_when_mixed_page_enriches_it(monkeypatch) -> None:
+def test_extract_contacts_keeps_known_email_contact_when_mixed_page_enriches_it(
+    monkeypatch,
+) -> None:
     state = nodes.initialise_run(
         {
             "institution": Institution(
@@ -677,10 +682,7 @@ def test_extract_contacts_keeps_known_email_contact_when_mixed_page_enriches_it(
                     url="https://example.ac.uk/international",
                     final_url="https://example.ac.uk/international",
                     success=True,
-                    text=(
-                        "Alex Example alex@example.ac.uk. "
-                        "Sam Example sam@example.ac.uk."
-                    ),
+                    text=("Alex Example alex@example.ac.uk. Sam Example sam@example.ac.uk."),
                 )
             ],
         }
@@ -714,7 +716,9 @@ def test_extract_contacts_keeps_known_email_contact_when_mixed_page_enriches_it(
     assert output["trace"][-1].data["skipped_known_email_contacts"] == 0
 
 
-def test_extract_contacts_keeps_known_email_contact_when_person_name_replaces_placeholder(monkeypatch) -> None:
+def test_extract_contacts_keeps_known_email_contact_when_person_name_replaces_placeholder(
+    monkeypatch,
+) -> None:
     state = nodes.initialise_run(
         {
             "institution": Institution(
@@ -775,7 +779,9 @@ def test_extract_contacts_keeps_known_email_contact_when_person_name_replaces_pl
     assert output["trace"][-1].data["skipped_known_email_contacts"] == 0
 
 
-def test_extract_contacts_keeps_known_email_page_when_it_mentions_unresolved_named_lead(monkeypatch) -> None:
+def test_extract_contacts_keeps_known_email_page_when_it_mentions_unresolved_named_lead(
+    monkeypatch,
+) -> None:
     state = nodes.initialise_run(
         {
             "institution": Institution(
@@ -871,7 +877,10 @@ def test_fetch_pages_skips_low_value_deep_probe_links(monkeypatch) -> None:
     output = nodes.fetch_pages_node(state)
     queued_urls = {page.url for page in output["page_queue"]}
 
-    assert "https://example.ac.uk/business/collaborate-with-us/knowledge-transfer-partnership" not in queued_urls
+    assert (
+        "https://example.ac.uk/business/collaborate-with-us/knowledge-transfer-partnership"
+        not in queued_urls
+    )
     assert "https://example.ac.uk/international/contact-us" in queued_urls
 
 
@@ -1225,7 +1234,14 @@ def test_checkpointed_runner_writes_node_checkpoints(monkeypatch, tmp_path) -> N
     )
 
     result = run_single_institution(institution, AgentPolicy.seed(), runtime=runtime)
-    latest = tmp_path / "runs" / result.started_at.date().isoformat() / result.run_id / "checkpoints" / "latest.json"
+    latest = (
+        tmp_path
+        / "runs"
+        / result.started_at.date().isoformat()
+        / result.run_id
+        / "checkpoints"
+        / "latest.json"
+    )
 
     assert latest.exists()
     assert "finalise_empty_or_deep_probe" in latest.read_text(encoding="utf-8")

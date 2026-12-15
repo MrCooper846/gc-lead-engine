@@ -15,7 +15,9 @@ from gc_lead_engine.models.run import (
 )
 
 
-def merge_candidate_pages(left: list[CandidatePage], right: list[CandidatePage]) -> list[CandidatePage]:
+def merge_candidate_pages(
+    left: list[CandidatePage], right: list[CandidatePage]
+) -> list[CandidatePage]:
     by_url = {item.url: item for item in left}
     for item in right:
         existing = by_url.get(item.url)
@@ -27,7 +29,9 @@ def merge_candidate_pages(left: list[CandidatePage], right: list[CandidatePage])
 def merge_contacts(left: list[Contact], right: list[Contact]) -> list[Contact]:
     by_key: dict[str, Contact] = {}
     for item in [*left, *right]:
-        key = item.email.lower() if item.email else f"{item.name}|{item.role}|{item.source_urls[:1]}"
+        key = (
+            item.email.lower() if item.email else f"{item.name}|{item.role}|{item.source_urls[:1]}"
+        )
         existing = by_key.get(key)
         if existing is None or item.confidence > existing.confidence:
             by_key[key] = item

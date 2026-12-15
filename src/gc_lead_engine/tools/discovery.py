@@ -3,7 +3,13 @@ from __future__ import annotations
 from urllib.parse import unquote, urljoin, urlparse
 
 from gc_lead_engine.locales import LocalePack, all_locale_pack, locale_pack_for_institution
-from gc_lead_engine.models import AgentPolicy, CandidatePage, HomepageResolution, Institution, RunMode
+from gc_lead_engine.models import (
+    AgentPolicy,
+    CandidatePage,
+    HomepageResolution,
+    Institution,
+    RunMode,
+)
 from gc_lead_engine.tools.html import extract_links
 from gc_lead_engine.tools.url_utils import normalize_url, same_site
 
@@ -21,10 +27,8 @@ NEGATIVE_TERMS = {
     "careers",
     "adfs",
     "authenticate",
-    "login",
     "relaystate",
     "samlrequest",
-    "signin",
     "wctx",
     "wtrealm",
     "intranet",
@@ -328,7 +332,6 @@ DEEP_PROBE_EXCLUDED_TERMS = {
     "your-country",
     "year-abroad-opportunities/visa",
     "contextual-admissions",
-    "form/ask-a-question",
     "international-students/meet-us",
     "international-students/funding",
     "international-students/how-to-apply",
@@ -459,7 +462,9 @@ def discover_candidate_pages(
             return
         if deep_probe_excluded_url(normalized, policy=policy, anchor_text=anchor_text):
             return
-        if policy.mode == RunMode.DEEP_PROBE and _is_deep_probe_generic_guess(normalized, source=source):
+        if policy.mode == RunMode.DEEP_PROBE and _is_deep_probe_generic_guess(
+            normalized, source=source
+        ):
             return
         if not policy.retry_dead_pages and normalized in failed_urls:
             return
@@ -481,13 +486,24 @@ def discover_candidate_pages(
         add(urljoin(homepage.resolved_url, path), "heuristic", f"common path {path}", depth=1)
     if policy.mode != RunMode.DEEP_PROBE:
         for path in _institution_specific_common_paths(homepage.resolved_url):
-            add(urljoin(homepage.resolved_url, path), "heuristic", f"institution-specific path {path}", depth=1)
+            add(
+                urljoin(homepage.resolved_url, path),
+                "heuristic",
+                f"institution-specific path {path}",
+                depth=1,
+            )
 
     if homepage_html:
         for href, anchor_text in extract_links(homepage_html, homepage.resolved_url):
             normalized = normalize_url(href)
             if normalized and same_site(normalized, homepage.resolved_url):
-                add(normalized, "homepage_link", "same-site homepage link", depth=1, anchor_text=anchor_text)
+                add(
+                    normalized,
+                    "homepage_link",
+                    "same-site homepage link",
+                    depth=1,
+                    anchor_text=anchor_text,
+                )
 
     for url in sitemap_urls or []:
         add(url, "sitemap", "sitemap URL matched discovery terms", depth=1)
@@ -514,7 +530,9 @@ def rank_candidate_pages(
         if policy.mode == RunMode.DEEP_PROBE:
             score = _deep_probe_score_adjustment(page.url, score)
         score = max(0.0, min(1.0, score - penalty - depth_penalty))
-        rescored.append(page.model_copy(update={"score": score, "already_seen": page.url in failed_urls}))
+        rescored.append(
+            page.model_copy(update={"score": score, "already_seen": page.url in failed_urls})
+        )
     ranked = sorted(rescored, key=_candidate_rank_key, reverse=True)
     if len(ranked) <= policy.max_pages:
         return ranked
@@ -665,9 +683,10 @@ def _is_deep_probe_partner_profile_url(path: str) -> bool:
         return True
     if "/global-partnerships/" not in normalized:
         return False
-    if any(term in normalized for term in ("/contact", "contact-", "/team", "team.", "/office", "office-")):
-        return False
-    return True
+    return not any(
+        term in normalized
+        for term in ("/contact", "contact-", "/team", "team.", "/office", "office-")
+    )
 
 
 def _is_deep_probe_generic_guess(url: str, *, source: str) -> bool:
